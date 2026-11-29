@@ -1,0 +1,114 @@
+[
+  {
+    "id": "prompt",
+    "label": "Convert to prompt",
+    "instruction": "Convert the visible image into a standalone image-generation prompt, not a critique or caption.",
+    "prompt": true,
+    "existing": false
+  },
+  {
+    "id": "remix",
+    "label": "Remix with current prompt",
+    "instruction": "Combine the supplied current prompt with visible image details, preserving its intent and avoiding contradictions.",
+    "prompt": true,
+    "existing": true
+  },
+  {
+    "id": "details",
+    "label": "Add details",
+    "instruction": "Enrich the supplied current prompt with relevant visible details without changing its intent.",
+    "prompt": true,
+    "existing": true
+  },
+  {
+    "id": "rewrite",
+    "label": "Rewrite prompt",
+    "instruction": "Rewrite the supplied current prompt to match the visible image, removing contradictions.",
+    "prompt": true,
+    "existing": true
+  },
+  {
+    "id": "descriptive",
+    "label": "Descriptive",
+    "instruction": "Describe the visible image accurately in clear English prose.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "casual",
+    "label": "Casual description",
+    "instruction": "Describe the visible image in natural, conversational English.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "simple",
+    "label": "Simple description",
+    "instruction": "Write a simple, accessible description of the main visible elements.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "character",
+    "label": "Character description",
+    "instruction": "Describe visible characters, their appearance, clothing, pose and expressions; distinguish each character. If none are present, say so.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "scene",
+    "label": "Scene description",
+    "instruction": "Describe the environment, objects, spatial layout, perspective and atmosphere; prioritize landscapes or architecture when present.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "style",
+    "label": "Style description",
+    "instruction": "Describe only the artistic technique, visual language, linework, shading, palette and rendering; avoid subject identity and scene content.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "tags",
+    "label": "Tag list",
+    "instruction": "Return a comma-separated list of relevant visible image tags.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "strict-tags",
+    "label": "Strict tag list",
+    "instruction": "Return only comma-separated concise Danbooru-style tags; use underscores within multiword tags, avoid prose or invented tags.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "critique",
+    "label": "Art critique",
+    "instruction": "Give a concise visual critique of composition, lighting, color and technique; distinguish observation from judgment.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "product",
+    "label": "Product listing",
+    "instruction": "Describe visible products and observable attributes for a listing. Do not invent prices, brands or specifications.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "social",
+    "label": "Social media post",
+    "instruction": "Write a short social media caption based on the visible image, without invented context.",
+    "prompt": false,
+    "existing": false
+  },
+  {
+    "id": "custom",
+    "label": "Custom",
+    "instruction": "Follow the user's custom instructions for the visible image.",
+    "prompt": false,
+    "existing": false
+  }
+]
