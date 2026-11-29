@@ -1,5 +1,6 @@
 'use strict';
 window.visionConfigReady=false;
+const configBase=new URL('.',document.currentScript?.src||location.href);
 let config;
 const field=id=>document.getElementById(id);
 const selected=(items,id)=>items.find(item=>item.id===id);
@@ -75,7 +76,7 @@ field('preset').onchange=syncPreset;
 field('syntax').onchange=syncPreset;
 async function loadConfig(){
   const load=async path=>{
-    const r=await fetch(path+'?v=020',{cache:'no-cache'});
+    const r=await fetch(new URL(path+'?v=030',configBase),{cache:'no-cache'});
     if(!r.ok)throw Error(path+': HTTP '+r.status);
     return r.json();
   };
