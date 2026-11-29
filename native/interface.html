@@ -1,0 +1,22 @@
+<header><h1>ENDY VISION STUDIO <small>v0.3</small></h1><p class="muted">Image to Text · Reverse Prompting</p></header>
+<section aria-label="Image and analysis">
+<h2>Source image</h2>
+<div id="drop"><strong>Drop an image here</strong><p class="muted">Browse · Drag &amp; drop · Paste</p><input id="file" type="file" aria-label="Source image" accept="image/png,image/jpeg,image/webp"><p class="muted">PNG, JPEG, WebP · max 10 MiB</p><img id="preview" alt="Source image preview" hidden></div>
+<p id="configStatus" class="muted" role="status">Loading configuration…</p>
+<label>Quick preset<select id="preset"></select></label>
+<label id="existingWrap" hidden>Current prompt<textarea id="existing" rows="4" placeholder="Paste the existing generation prompt…"></textarea></label>
+<div class="grid"><label>Output length<select id="length"></select></label><label>Prompt syntax<select id="syntax"></select></label></div>
+<label id="customSyntaxWrap" hidden>Custom syntax<textarea id="customSyntax" rows="3" placeholder="Describe the desired output syntax…"></textarea></label>
+<label>Prompt shaping<select id="shaping"></select></label>
+<label>Custom instructions<textarea id="custom" rows="3" placeholder="Optional additional instructions…"></textarea></label>
+<details><summary>Advanced options</summary><div id="advancedList"></div></details>
+<button class="primary" id="analyze" disabled>Analyze image</button>
+<p id="status" role="status" class="muted"></p>
+<p class="muted">The image is sent to Perchance only when Analyze image is pressed.</p>
+</section>
+<section aria-label="Output">
+<h2>Generated output</h2><textarea id="out" rows="8" aria-label="Generated output" placeholder="Generated description or prompt…"></textarea>
+<p id="warning" role="status"></p>
+<div class="actions"><button id="copy" disabled>Copy</button><button id="clear" class="secondary" disabled>Clear</button></div>
+</section>
+<details class="panel"><summary>Technical log</summary><pre id="log"></pre></details>
