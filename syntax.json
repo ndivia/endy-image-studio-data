@@ -1,0 +1,42 @@
+[
+  {
+    "id": "natural",
+    "label": "Natural language",
+    "instruction": "Use coherent English natural-language prompt phrasing."
+  },
+  {
+    "id": "perchance",
+    "label": "Perchance",
+    "instruction": "Use concise descriptive English phrases separated by commas, with the main subject and scene clearly stated."
+  },
+  {
+    "id": "illustrious",
+    "label": "Forge / Illustrious",
+    "instruction": "Use recognizable comma-separated Danbooru-style tags and concise visual phrases; no prose or model-specific quality tags unless requested."
+  },
+  {
+    "id": "sdxl",
+    "label": "SDXL",
+    "instruction": "Use concise comma-separated descriptive phrases, including composition, lighting and style where relevant."
+  },
+  {
+    "id": "krea2",
+    "label": "Krea 2",
+    "instruction": "Write a coherent English natural-language image prompt with explicit spatial and visual relationships."
+  },
+  {
+    "id": "flux",
+    "label": "FLUX",
+    "instruction": "Write a natural-language prompt with clear subject, scene and spatial relationships."
+  },
+  {
+    "id": "midjourney",
+    "label": "Midjourney",
+    "instruction": "Use concise natural-language visual phrases; do not invent command parameters."
+  },
+  {
+    "id": "custom",
+    "label": "Custom",
+    "instruction": "Follow the supplied custom syntax instructions."
+  }
+]
