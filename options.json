@@ -1,0 +1,133 @@
+{
+  "lengths": [
+    {
+      "id": "short",
+      "label": "Short",
+      "instruction": "Keep output compact: about 30–50 words, or 8–15 tags."
+    },
+    {
+      "id": "medium",
+      "label": "Medium",
+      "instruction": "Use a balanced level of detail: about 80–120 words, or 15–25 tags."
+    },
+    {
+      "id": "long",
+      "label": "Long",
+      "instruction": "Use a detailed but concise response: about 130–180 words, or 25–40 tags. Prioritize key details."
+    },
+    {
+      "id": "verylong",
+      "label": "Very long",
+      "instruction": "Aim for up to 240 words or 50 tags, but prioritize a complete answer over length."
+    }
+  ],
+  "shaping": [
+    {
+      "id": "none",
+      "label": "None",
+      "instruction": ""
+    },
+    {
+      "id": "concrete",
+      "label": "Concrete details only",
+      "instruction": "Prefer concrete visual attributes to abstract or evaluative language."
+    },
+    {
+      "id": "subject",
+      "label": "Subject first",
+      "instruction": "Place the main subject first; if no person or animal is present, start with the primary scene or object."
+    },
+    {
+      "id": "attributes",
+      "label": "Separated attributes",
+      "instruction": "Keep attributes clearly associated with their own subject or object."
+    },
+    {
+      "id": "spatial",
+      "label": "Spatial anchoring",
+      "instruction": "Anchor elements by foreground, midground, background and relative positions."
+    },
+    {
+      "id": "positive",
+      "label": "Positive constraints",
+      "instruction": "Phrase generation constraints as affirmative visual descriptions."
+    },
+    {
+      "id": "text",
+      "label": "Text rendering",
+      "instruction": "Transcribe legible visible text accurately, with location and typography if relevant; never guess unreadable text."
+    },
+    {
+      "id": "weighted",
+      "label": "Weighted emphasis",
+      "instruction": "Emphasize the most important visible features through wording and ordering; use numeric weights only if supported by the selected syntax (Forge/SDXL)."
+    },
+    {
+      "id": "json",
+      "label": "Structured JSON",
+      "instruction": "Return valid JSON only, with an appropriate object or array, no code fences."
+    }
+  ],
+  "advanced": [
+    {
+      "id": "visible",
+      "label": "Visible details only",
+      "instruction": "Restrict claims to visible evidence; do not infer hidden details."
+    },
+    {
+      "id": "subject",
+      "label": "Main subject",
+      "instruction": "Prioritize the main subject or focal element."
+    },
+    {
+      "id": "background",
+      "label": "Background & environment",
+      "instruction": "Include the visible background, environment and spatial setting."
+    },
+    {
+      "id": "lighting",
+      "label": "Lighting",
+      "instruction": "Describe visible light direction, quality, shadows and highlights."
+    },
+    {
+      "id": "composition",
+      "label": "Composition",
+      "instruction": "Describe composition, balance and placement of elements."
+    },
+    {
+      "id": "camera",
+      "label": "Camera angle & framing",
+      "instruction": "Describe visible framing, viewpoint and perspective without inventing camera settings."
+    },
+    {
+      "id": "dof",
+      "label": "Depth of field",
+      "instruction": "Describe apparent focus and background blur."
+    },
+    {
+      "id": "style",
+      "label": "Art style & medium",
+      "instruction": "Describe visible style, technique, medium and rendering."
+    },
+    {
+      "id": "text",
+      "label": "Visible text",
+      "instruction": "Include legible visible text verbatim when relevant; do not guess."
+    },
+    {
+      "id": "artifacts",
+      "label": "Ignore watermarks & artifacts",
+      "instruction": "Omit watermarks, signatures and incidental compression artifacts."
+    },
+    {
+      "id": "separate",
+      "label": "Separate multiple subjects",
+      "instruction": "Keep each subject's features, outfit, pose and location distinct."
+    },
+    {
+      "id": "important",
+      "label": "Important details only",
+      "instruction": "Omit insignificant details and avoid repetitive phrasing."
+    }
+  ]
+}
