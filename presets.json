@@ -2,7 +2,7 @@
   {
     "id": "prompt",
     "label": "Convert to prompt",
-    "instruction": "Convert the visible image into a standalone image-generation prompt, not a critique or caption.",
+    "instruction": "Reconstruct the visible image as a rich, standalone image-generation prompt, ready to use directly in the selected syntax. Start with the main subject, object, or scene and its most distinctive visual features. For people or characters, preserve clearly visible appearance, body proportions, hairstyle, facial expression, clothing, accessories and pose. For landscapes, architecture, vehicles, still lifes or abstract imagery, describe their distinctive forms, materials, scale cues and spatial arrangement instead; never invent a person. Keep multiple subjects and their attributes distinct. Describe the framing, viewpoint, foreground, background, relative positions, lighting, shadows, color palette, atmosphere and visual medium whenever relevant. Use evocative but visually grounded language, prioritizing specific details that help reproduce the reference rather than generic praise. Do not invent lens focal lengths, camera settings, resolution, artist names, rendering engines, identities or obscured features. Avoid boilerplate quality tags such as 8k or masterpiece unless explicitly requested. Return the prompt itself, without introductory commentary, analysis headings or a critique, respecting the chosen length and syntax. Prefer a shorter complete prompt to an unfinished one.",
     "prompt": true,
     "existing": false
   },
