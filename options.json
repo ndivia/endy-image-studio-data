@@ -8,7 +8,7 @@
     {
       "id": "medium",
       "label": "Medium",
-      "instruction": "Use a balanced level of detail: about 80–120 words, or 15–25 tags."
+      "instruction": "Use a balanced but visually specific level of detail: aim for about 100–140 words for prose or 15–25 tags for tag output. Preserve distinctive features before optional details; keep simple scenes concise and finish the response."
     },
     {
       "id": "long",
