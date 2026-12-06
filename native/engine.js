@@ -33,7 +33,7 @@ $('analyze').onclick=async()=>{
   try{
     const text=await window.visionNativeAI(built.instruction,source);
     if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
-    $('out').value=text;window.visionOutput(text,built.format);
+    $('out').value=text;window.visionOutput(text,built.format==='custom'?'classic-custom':built.format);
     status('Analysis complete ('+((performance.now()-start)/1000).toFixed(1)+' s).');
   }catch(e){status('Analysis failed: '+String(e.message||e));}
   finally{clearTimeout(timer);busy=false;refresh();}
