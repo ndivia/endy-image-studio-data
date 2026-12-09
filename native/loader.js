@@ -5,10 +5,10 @@
   try{
     if(typeof window.visionNativeAI!=='function')throw Error('Native AI adapter missing.');
     const base=new URL('../',document.currentScript.src);
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=030',base).href;
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=030-ui1',base).href;
     const cssReady=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('Cannot load stylesheet.'));});
     document.head.appendChild(css);
-    const response=await fetch(new URL('native/interface.html?v=030',base),{cache:'no-cache'});
+    const response=await fetch(new URL('native/interface.html?v=030-ui1',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Cannot load interface: HTTP '+response.status);
     const markup=await response.text();
     await cssReady;
