@@ -3,22 +3,22 @@
     {
       "id": "short",
       "label": "Short",
-      "instruction": "Keep output compact: about 30–50 words, or 8–15 tags."
+      "instruction": "Keep output compact: about 30–50 words, or 8–15 tags. Preserve the most identity-defining and composition-defining visible details first; omit generic or minor details."
     },
     {
       "id": "medium",
       "label": "Medium",
-      "instruction": "Use a balanced but visually specific level of detail: aim for about 100–140 words for prose or 15–25 tags for tag output. Preserve distinctive features before optional details; keep simple scenes concise and finish the response."
+      "instruction": "Aim for about 100–140 words for prose or 15–25 tags. Cover the main visual features plus distinctive secondary details within the selected task. Prefer precise attributes and relationships to generic atmosphere or repetition."
     },
     {
       "id": "long",
       "label": "Long",
-      "instruction": "Use a detailed but concise response: about 130–180 words, or 25–40 tags. Prioritize key details."
+      "instruction": "Aim for about 130–180 words or 25–40 tags. Examine relevant secondary elements, visible asymmetry, textures, accessories, spatial relationships and light treatment more closely. Preserve distinctive details before generic wording."
     },
     {
       "id": "verylong",
       "label": "Very long",
-      "instruction": "Aim for up to 240 words or 50 tags, but prioritize a complete answer over length."
+      "instruction": "Aim for up to 240 words or 50 tags. Within the selected task, provide the broadest useful coverage, including small distinctive features, secondary objects, visible spatial relationships, textures, asymmetries and partial elements when identifiable. Recheck for important omissions. Do not pad simple images or invent details. Finish a complete response rather than exceeding the available output budget."
     }
   ],
   "shaping": [
