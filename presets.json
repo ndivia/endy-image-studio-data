@@ -2,35 +2,35 @@
   {
     "id": "prompt",
     "label": "Convert to prompt",
-    "instruction": "Reconstruct the visible image as a rich, standalone image-generation prompt, ready to use directly in the selected syntax. Start with the main subject, object, or scene and its most distinctive visual features. For people or characters, preserve clearly visible appearance, body proportions, hairstyle, facial expression, clothing, accessories and pose. For landscapes, architecture, vehicles, still lifes or abstract imagery, describe their distinctive forms, materials, scale cues and spatial arrangement instead; never invent a person. Keep multiple subjects and their attributes distinct. Describe the framing, viewpoint, foreground, background, relative positions, lighting, shadows, color palette, atmosphere and visual medium whenever relevant. Use evocative but visually grounded language, prioritizing specific details that help reproduce the reference rather than generic praise. Do not invent lens focal lengths, camera settings, resolution, artist names, rendering engines, identities or obscured features. Avoid boilerplate quality tags such as 8k or masterpiece unless explicitly requested. Return the prompt itself, without introductory commentary, analysis headings or a critique, respecting the chosen length and syntax. Prefer a shorter complete prompt to an unfinished one.",
+    "instruction": "Reconstruct the visible image as a standalone image-generation prompt in the selected syntax. Start with the main subject, object or scene, followed by its distinctive visual details and spatial context. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. For characters, check visible appearance, distinctive facial features, hair arrangement, markings, expression, gaze, proportions, clothing layers, accessories, held objects, gestures, pose and interactions. For other subjects, check distinctive forms, materials where evident, parts, patterns, spatial relationships and scale cues. Keep attributes attached to the correct subjects and objects. Include significant foreground and background elements, framing, viewpoint, lighting, shadows, reflections, color and visual technique as relevant. Do not invent identity, hidden details, exact camera specifications, resolution, artist names or quality tags. Return only the finished prompt, respecting length and syntax.",
     "prompt": true,
     "existing": false
   },
   {
     "id": "remix",
     "label": "Remix with current prompt",
-    "instruction": "Combine the supplied current prompt with visible image details, preserving its intent and avoiding contradictions.",
+    "instruction": "Combine the supplied current prompt with relevant visible image details, preserving its intent and avoiding contradictions. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Keep attributes associated with the correct subject or object.",
     "prompt": true,
     "existing": true
   },
   {
     "id": "details",
     "label": "Add details",
-    "instruction": "Enrich the supplied current prompt with relevant visible details without changing its intent.",
+    "instruction": "Enrich the supplied current prompt with relevant visible details without changing its intent. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Prioritize distinctive visual omissions rather than repeating existing attributes. Preserve the relationship between modifiers and the objects they describe.",
     "prompt": true,
     "existing": true
   },
   {
     "id": "rewrite",
     "label": "Rewrite prompt",
-    "instruction": "Rewrite the supplied current prompt to match the visible image, removing contradictions.",
+    "instruction": "Rewrite the supplied current prompt to match the visible image, removing contradictions. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Retain distinctive visible details, their owners and spatial relationships rather than replacing them with generic descriptions.",
     "prompt": true,
     "existing": true
   },
   {
     "id": "descriptive",
     "label": "Descriptive",
-    "instruction": "Describe the visible image accurately in clear English prose.",
+    "instruction": "Describe the image accurately in clear English prose. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Cover the main and relevant secondary subjects, their distinctive physical features and objects, spatial relationships, composition, lighting and apparent visual medium. Retain details that distinguish this image from a generic scene of the same kind.",
     "prompt": false,
     "existing": false
   },
@@ -51,35 +51,35 @@
   {
     "id": "character",
     "label": "Character description",
-    "instruction": "Describe visible characters, their appearance, clothing, pose and expressions; distinguish each character. If none are present, say so.",
+    "instruction": "Describe only visible characters and their relevant appearance, clothing, accessories, pose and expression. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Check visible subject count and type, apparent physical appearance, distinctive facial features, hair color and arrangement, markings, expression and gaze, body proportions, clothing layers and their colors, textures, fastenings, accessories, held objects, visible hand gestures, posture, orientation and interactions. Preserve visible asymmetry and attribute ownership; specify image-left/right for spatial placement when clear. Do not guess occluded features or exact eye color, age, material or anatomy when unclear. Keep each distinguishable character separate. If no character is present, say so.",
     "prompt": false,
     "existing": false
   },
   {
     "id": "scene",
     "label": "Scene description",
-    "instruction": "Describe the environment, objects, spatial layout, perspective and atmosphere; prioritize landscapes or architecture when present.",
+    "instruction": "Describe the environment, objects, spatial layout, actions, composition, perspective, lighting and atmosphere, prioritizing landscape or architecture when present. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Inspect foreground, midground and background separately. Preserve distinctive objects, structures, terrain, architectural features, visible signs, paths, openings, vehicles, scale cues, overlaps, reflections, relative placement, actions and interactions. Describe viewpoint, framing, light sources and direction, shadows and atmospheric depth when evident; do not assume events outside the image. Include people or creatures only insofar as their presence, placement or actions matter to the scene.",
     "prompt": false,
     "existing": false
   },
   {
     "id": "style",
     "label": "Style description",
-    "instruction": "Describe only the artistic technique, visual language, linework, shading, palette and rendering; avoid subject identity and scene content.",
+    "instruction": "Describe only the artistic technique and visual treatment; avoid subject identity and narrative content. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Check the apparent medium, line quality and contours, shading method and transitions, brushwork, texture, detail distribution, stylization versus realism, color relationships, contrast, light treatment, depth and composition. Describe visible techniques rather than relying on generic style labels; do not infer an artist, software or rendering engine.",
     "prompt": false,
     "existing": false
   },
   {
     "id": "tags",
     "label": "Tag list",
-    "instruction": "Return a comma-separated list of relevant visible image tags.",
+    "instruction": "Return a comma-separated list of relevant visible image tags. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Include distinctive details, accessories, objects and visual relationships when expressible in concise tags or phrases; do not replace them with generic quality tags.",
     "prompt": false,
     "existing": false
   },
   {
     "id": "strict-tags",
     "label": "Strict tag list",
-    "instruction": "Return only comma-separated concise Danbooru-style tags; use underscores within multiword tags, avoid prose or invented tags.",
+    "instruction": "Return only comma-separated concise Danbooru-style tags, with underscores within multiword tags. Before writing, inspect the entire image, including edges, corners, foreground, background, partially visible elements and small but conspicuous details. Within the selected task, identify the features that would noticeably change the result if omitted; check coverage once before finalizing. Prioritize these over generic adjectives and repeated mood statements. Describe only what is visually supported, using a broader accurate term when exact identification is uncertain. Do not output the inspection checklist. Use recognizable tags for distinctive visible features, secondary objects and poses when applicable; do not invent tags or output prose.",
     "prompt": false,
     "existing": false
   },
