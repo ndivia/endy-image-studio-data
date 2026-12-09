@@ -5,3 +5,19 @@
 .endy-banner{width:100%;max-width:100%;min-width:0;overflow:hidden}
 .endy-banner[hidden]{display:none!important}
 .endy-banner img{display:block;width:100%;max-width:100%;height:auto;max-height:none;margin:0;border-radius:0}
+
+/* Unified UI Standard 1.0 — structural integration only; retain existing palette and workspace. */
+.vision-shell-header{text-align:center;min-width:0;margin:0 0 12px}
+.vision-shell-header h1{margin:0 0 4px;overflow-wrap:anywhere}
+.vision-shell-header p{margin:4px 0 8px}
+.vision-shell-header .vision-local-nav{display:flex;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap;margin:4px 0}
+.vision-shell-header .vision-local-nav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;color:var(--text);text-decoration:none;border:1px solid transparent;border-radius:8px;font-size:13px}
+.vision-shell-header .vision-local-nav a:hover,.vision-shell-header .vision-local-nav a:focus-visible{background:var(--panel);border-color:var(--accent)}
+.vision-shell-header .studio-switcher{display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap;max-width:100%;margin:4px auto 0}
+.vision-shell-header .studio-switcher .tool-icon{width:44px;height:44px;display:grid;place-items:center;color:var(--accent);text-decoration:none;border:1px solid transparent;border-radius:8px;flex-shrink:0}
+.vision-shell-header .studio-switcher a.tool-icon:hover,.vision-shell-header .studio-switcher a.tool-icon:focus-visible{background:var(--bg);border-color:var(--accent);outline-offset:2px}
+.vision-shell-header .studio-switcher a.tool-icon:focus-visible,.vision-shell-header .vision-local-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vision-shell-header .studio-switcher .studio-current{color:var(--accent);background:var(--panel);border-color:var(--accent);cursor:default}
+.vision-shell-header .studio-switcher .tool-icon>svg{display:block;width:22px;height:22px;min-width:22px;min-height:22px;flex-shrink:0;visibility:visible;opacity:1}
+.vision-shell-footer{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 0;padding:8px 0}
+@media(max-width:560px){.vision-shell-header .studio-switcher{gap:0}.vision-shell-header .studio-switcher .tool-icon{width:40px;height:44px}}
