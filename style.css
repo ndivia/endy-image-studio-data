@@ -21,3 +21,19 @@
 .vision-shell-header .studio-switcher .tool-icon>svg{display:block;width:22px;height:22px;min-width:22px;min-height:22px;flex-shrink:0;visibility:visible;opacity:1}
 .vision-shell-footer{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 0;padding:8px 0}
 @media(max-width:560px){.vision-shell-header .studio-switcher{gap:0}.vision-shell-header .studio-switcher .tool-icon{width:40px;height:44px}}
+
+/* Navigation Update — official Perchance destinations, existing visual identity. */
+.vision-shell-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.vision-shell-header h1{grid-column:2;grid-row:1}
+.vision-shell-header > p{grid-column:1/-1;grid-row:2}
+.vision-shell-header .endy-banner{grid-column:1/-1;grid-row:3}
+.vision-shell-header .vision-local-nav{grid-column:1/-1;grid-row:4}
+.vision-shell-header .studio-switcher{grid-column:3;grid-row:1;justify-self:end;justify-content:flex-end;margin:0}
+@media(max-width:680px){
+  .vision-shell-header{grid-template-columns:minmax(0,1fr)}
+  .vision-shell-header .studio-switcher{grid-column:1;grid-row:1}
+  .vision-shell-header h1{grid-column:1;grid-row:2}
+  .vision-shell-header > p{grid-row:3}
+  .vision-shell-header .endy-banner{grid-row:4}
+  .vision-shell-header .vision-local-nav{grid-row:5}
+}
