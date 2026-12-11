@@ -5,10 +5,10 @@
   try{
     if(typeof window.visionNativeAI!=='function')throw Error('Native AI adapter missing.');
     const base=new URL('../',document.currentScript.src);
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=030-ui1',base).href;
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=030-ui2',base).href;
     const cssReady=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('Cannot load stylesheet.'));});
     document.head.appendChild(css);
-    const response=await fetch(new URL('native/interface.html?v=030-ui1',base),{cache:'no-cache'});
+    const response=await fetch(new URL('native/interface.html?v=030-ui2',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Cannot load interface: HTTP '+response.status);
     const markup=await response.text();
     await cssReady;
@@ -16,5 +16,5 @@
     const script=path=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path,base).href;s.onload=resolve;s.onerror=()=>reject(Error('Cannot load '+path));document.head.appendChild(s);});
     await script('native/engine.js?v=030');
     await script('app.js?v=030');
-  }catch(e){target.textContent='Unable to start Vision Studio: '+String(e.message||e);}
+  }catch(e){target.textContent='Unable to start Vision: '+String(e.message||e);}
 })();
