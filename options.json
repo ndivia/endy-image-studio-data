@@ -60,7 +60,7 @@
     {
       "id": "weighted",
       "label": "Weighted emphasis",
-      "instruction": "Emphasize the most important visible features through wording and ordering; use numeric weights only if supported by the selected syntax (Forge/SDXL)."
+      "instruction": "Emphasize the most important visible features through wording and ordering; use numeric weights only when the user specifies a compatible target generator or weighting syntax."
     },
     {
       "id": "json",

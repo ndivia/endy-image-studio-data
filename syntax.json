@@ -1,38 +1,18 @@
 [
   {
     "id": "natural",
-    "label": "Natural language",
-    "instruction": "Use coherent English natural-language prompt phrasing."
+    "label": "Natural Language",
+    "instruction": "Write a coherent English natural-language image prompt with complete, readable descriptions. State the main subject and scene clearly; keep attributes attached to their objects and express spatial and visual relationships explicitly. Do not invent model-specific parameters."
   },
   {
     "id": "perchance",
-    "label": "Perchance",
-    "instruction": "Use concise descriptive English phrases separated by commas, with the main subject and scene clearly stated."
+    "label": "Descriptive Phrases",
+    "instruction": "Use concise, comma-separated English descriptive phrases, not continuous prose or strict vocabulary tags. Include the main subject, scene, composition, lighting and style when relevant. Keep modifiers attached to the objects they describe and preserve important spatial relationships within phrases. Do not invent model-specific parameters."
   },
   {
     "id": "illustrious",
-    "label": "Forge / Illustrious",
-    "instruction": "Use recognizable comma-separated Danbooru-style tags and concise visual phrases; no prose or model-specific quality tags unless requested."
-  },
-  {
-    "id": "sdxl",
-    "label": "SDXL",
-    "instruction": "Use concise comma-separated descriptive phrases, including composition, lighting and style where relevant."
-  },
-  {
-    "id": "krea2",
-    "label": "Krea 2",
-    "instruction": "Write a coherent English natural-language image prompt with explicit spatial and visual relationships."
-  },
-  {
-    "id": "flux",
-    "label": "FLUX",
-    "instruction": "Write a natural-language prompt with clear subject, scene and spatial relationships."
-  },
-  {
-    "id": "midjourney",
-    "label": "Midjourney",
-    "instruction": "Use concise natural-language visual phrases; do not invent command parameters."
+    "label": "Danbooru Tags",
+    "instruction": "Use recognizable comma-separated Danbooru-style tags, with concise visual phrases when no suitable tag preserves an important visible detail or relationship. Prefer established tags; do not invent tags or model-specific quality tags. No continuous prose or model-specific parameters unless requested."
   },
   {
     "id": "custom",
