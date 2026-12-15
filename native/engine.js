@@ -5,7 +5,7 @@ function log(message){$('log').textContent+=new Date().toLocaleTimeString()+' '+
 function status(message){$('status').textContent=message;log(message);}
 function refresh(){
   $('analyze').disabled=!image||busy||loading||!window.visionConfigReady||typeof window.visionNativeAI!=='function';
-  $('file').disabled=busy;
+  for(const id of ['file','fileAny','browseFiles','browsePhotos'])$(id).disabled=busy;
   $('analyze').textContent=busy?'Analyzing…':loading?'Loading image…':'Analyze image';
 }
 // Read selected bytes into browser-owned memory. No recompression or resizing.
@@ -44,7 +44,7 @@ function loadPreview(src){
     candidate.src=src;
   });
 }
-async function selectImage(f){
+async function selectImage(f,origin='other'){
   if(busy)return;
   const selection=++imageSelection;
   image=null;loading=!!f;
@@ -56,16 +56,22 @@ async function selectImage(f){
   try{
     if(!f.size||f.size>IMAGE_LIMIT)throw Error('Unsupported file size (max 10 MiB).');
     imageStatus('Reading image…');
-    log('Image selected: '+f.size+' bytes; reported MIME: '+(f.type||'(empty)'));
+    log('Image selected ('+origin+'): '+f.size+' bytes; reported MIME: '+(f.type||'(empty)'));
     let bytes;
     try{bytes=await readImageFile(f,'readAsArrayBuffer');}
     catch(e){
       if(selection!==imageSelection)return;
       log('FileReader failed: '+String(e.message||e)+'. Trying Blob.arrayBuffer.');
-      if(typeof f.arrayBuffer!=='function')throw e;
       let timer;
-      try{bytes=await Promise.race([f.arrayBuffer(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('File read timed out.')),IMAGE_TIMEOUT);})]);}
-      finally{clearTimeout(timer);}
+      try{
+        if(typeof f.arrayBuffer!=='function')throw e;
+        bytes=await Promise.race([f.arrayBuffer(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('File read timed out.')),IMAGE_TIMEOUT);})]);
+      }catch(err){
+        log('File read failed: '+String(err.name||'Error')+': '+String(err.message||err));
+        throw Error(origin==='files'
+          ?'Cannot read this file. Save it locally and select it again using Browse files.'
+          :'Cannot read this file. Try Browse files instead of the photo picker.');
+      }finally{clearTimeout(timer);}
     }
     if(selection!==imageSelection)return;
     if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==f.size)throw Error('Incomplete file read. Save the image locally and select it again.');
@@ -102,10 +108,15 @@ async function selectImage(f){
     if(selection===imageSelection){loading=false;refresh();}
   }
 }
-$('file').onchange=()=>{
-  const selectedFile=$('file').files[0];
-  selectImage(selectedFile).finally(()=>{if($('file').files[0]===selectedFile)$('file').value='';});
-};
+for(const [inputId,buttonId,origin] of [['fileAny','browseFiles','files'],['file','browsePhotos','photos']]){
+  const input=$(inputId),button=$(buttonId);
+  button.onclick=()=>{if(!busy)input.click();};
+  input.onchange=()=>{
+    const selectedFile=input.files[0];
+    if(!selectedFile)return; // Cancelling a picker must not clear the current image.
+    selectImage(selectedFile,origin).finally(()=>{if(input.files[0]===selectedFile)input.value='';});
+  };
+}
 $('analyze').onclick=async()=>{
   if(busy||loading||!image||!window.visionConfigReady)return;
   let built;
