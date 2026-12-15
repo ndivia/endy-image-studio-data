@@ -1,27 +1,113 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let image=null, previewUrl='', busy=false;
+let image=null, previewUrl='', busy=false, loading=false, imageSelection=0;
 function log(message){$('log').textContent+=new Date().toLocaleTimeString()+' '+message+'\n';}
 function status(message){$('status').textContent=message;log(message);}
 function refresh(){
-  $('analyze').disabled=!image||busy||!window.visionConfigReady||typeof window.visionNativeAI!=='function';
+  $('analyze').disabled=!image||busy||loading||!window.visionConfigReady||typeof window.visionNativeAI!=='function';
   $('file').disabled=busy;
-  $('analyze').textContent=busy?'Analyzing…':'Analyze image';
+  $('analyze').textContent=busy?'Analyzing…':loading?'Loading image…':'Analyze image';
 }
-function selectImage(f){
+// Read selected bytes into browser-owned memory. No recompression or resizing.
+const IMAGE_LIMIT=10*1024*1024;
+const IMAGE_TIMEOUT=15000;
+function imageStatus(message){$('imageStatus').textContent=message;status(message);}
+function readImageFile(blob,method){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    const finish=(ok,value)=>{clearTimeout(timer);reader.onload=reader.onerror=reader.onabort=null;ok?resolve(value):reject(value);};
+    const timer=setTimeout(()=>{finish(false,Error('File read timed out.'));try{reader.abort();}catch{}},IMAGE_TIMEOUT);
+    reader.onload=()=>finish(true,reader.result);
+    reader.onerror=()=>finish(false,Error(reader.error?.name||'File read failed.'));
+    reader.onabort=()=>finish(false,Error('File read aborted.'));
+    try{reader[method](blob);}catch(e){finish(false,e);}
+  });
+}
+function detectImageType(buffer){
+  const b=new Uint8Array(buffer);
+  if(b.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v))return 'image/png';
+  if(b.length>=3&&b[0]===255&&b[1]===216&&b[2]===255)return 'image/jpeg';
+  if(b.length>=12&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===69&&b[10]===66&&b[11]===80)return 'image/webp';
+  return '';
+}
+function loadPreview(src){
+  return new Promise((resolve,reject)=>{
+    const candidate=new Image();
+    const finish=(ok,message)=>{
+      clearTimeout(timer);candidate.onload=candidate.onerror=null;
+      if(ok)resolve(candidate);
+      else{candidate.removeAttribute('src');reject(Error(message));}
+    };
+    const timer=setTimeout(()=>finish(false,'Preview decode timed out.'),IMAGE_TIMEOUT);
+    candidate.onload=()=>finish(candidate.naturalWidth>0&&candidate.naturalHeight>0,'Image has no usable dimensions.');
+    candidate.onerror=()=>finish(false,'Browser could not decode preview.');
+    candidate.src=src;
+  });
+}
+async function selectImage(f){
   if(busy)return;
-  image=null;
+  const selection=++imageSelection;
+  image=null;loading=!!f;
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   previewUrl='';$('preview').hidden=true;$('preview').removeAttribute('src');
-  if(f){
-    if(!['image/png','image/jpeg','image/webp'].includes(f.type)||!f.size||f.size>10*1024*1024)status('Unsupported image type or size (max 10 MiB).');
-    else{image=f;previewUrl=URL.createObjectURL(f);$('preview').src=previewUrl;$('preview').hidden=false;status('Image ready.');}
-  }
   refresh();
+  if(!f){imageStatus('');return;}
+  let candidateUrl='';
+  try{
+    if(!f.size||f.size>IMAGE_LIMIT)throw Error('Unsupported file size (max 10 MiB).');
+    imageStatus('Reading image…');
+    log('Image selected: '+f.size+' bytes; reported MIME: '+(f.type||'(empty)'));
+    let bytes;
+    try{bytes=await readImageFile(f,'readAsArrayBuffer');}
+    catch(e){
+      if(selection!==imageSelection)return;
+      log('FileReader failed: '+String(e.message||e)+'. Trying Blob.arrayBuffer.');
+      if(typeof f.arrayBuffer!=='function')throw e;
+      let timer;
+      try{bytes=await Promise.race([f.arrayBuffer(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('File read timed out.')),IMAGE_TIMEOUT);})]);}
+      finally{clearTimeout(timer);}
+    }
+    if(selection!==imageSelection)return;
+    if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==f.size)throw Error('Incomplete file read. Save the image locally and select it again.');
+    const mime=detectImageType(bytes);
+    if(!mime)throw Error('Unsupported image content. Use PNG, JPEG or WebP.');
+    const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp'}[mime];
+    const name=String(f.name||'image').replace(/\.[^.]+$/,'')+ext;
+    const source=new File([bytes],name,{type:mime,lastModified:f.lastModified||Date.now()});
+    log('Image bytes read: '+bytes.byteLength+'; detected MIME: '+mime+'; original bytes preserved.');
+    let candidate,method='blob URL';
+    try{
+      candidateUrl=URL.createObjectURL(source);
+      candidate=await loadPreview(candidateUrl);
+    }catch(e){
+      if(candidateUrl){URL.revokeObjectURL(candidateUrl);candidateUrl='';}
+      if(selection!==imageSelection)return;
+      log('Blob preview failed: '+String(e.message||e)+'. Trying data URL.');
+      method='data URL';
+      const dataUrl=await readImageFile(source,'readAsDataURL');
+      if(selection!==imageSelection)return;
+      candidate=await loadPreview(dataUrl);
+    }
+    if(selection!==imageSelection)return;
+    candidate.id='preview';candidate.alt='Source image preview';
+    $('preview').replaceWith(candidate);
+    previewUrl=candidateUrl;candidateUrl='';
+    image=source;
+    imageStatus('Image ready: '+candidate.naturalWidth+' × '+candidate.naturalHeight+' · '+mime.replace('image/','').toUpperCase()+' · '+(source.size/1024).toFixed(0)+' KiB.');
+    log('Preview decoded via '+method+'.');
+  }catch(e){
+    if(selection===imageSelection)imageStatus('Image loading failed: '+String(e.message||e));
+  }finally{
+    if(candidateUrl)URL.revokeObjectURL(candidateUrl);
+    if(selection===imageSelection){loading=false;refresh();}
+  }
 }
-$('file').onchange=()=>selectImage($('file').files[0]);
+$('file').onchange=()=>{
+  const selectedFile=$('file').files[0];
+  selectImage(selectedFile).finally(()=>{if($('file').files[0]===selectedFile)$('file').value='';});
+};
 $('analyze').onclick=async()=>{
-  if(busy||!image||!window.visionConfigReady)return;
+  if(busy||loading||!image||!window.visionConfigReady)return;
   let built;
   try{
     built=window.buildVisionInstruction();
