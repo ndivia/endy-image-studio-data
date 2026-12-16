@@ -76,7 +76,7 @@ field('preset').onchange=syncPreset;
 field('syntax').onchange=syncPreset;
 async function loadConfig(){
   const load=async path=>{
-    const r=await fetch(new URL(path+'?v=033',configBase),{cache:'no-cache'});
+    const r=await fetch(new URL(path+'?v=034',configBase),{cache:'no-cache'});
     if(!r.ok)throw Error(path+': HTTP '+r.status);
     return r.json();
   };

@@ -1,17 +1,17 @@
 [
   {
     "id": "natural",
-    "label": "Natural Language",
+    "label": "Natural Language (FLUX, Krea 2)",
     "instruction": "Write a coherent English natural-language image prompt with complete, readable descriptions. State the main subject and scene clearly; keep attributes attached to their objects and express spatial and visual relationships explicitly. Do not invent model-specific parameters."
   },
   {
     "id": "perchance",
-    "label": "Descriptive Phrases",
+    "label": "Descriptive Phrases (Perchance, SDXL, Midjourney)",
     "instruction": "Use concise, comma-separated English descriptive phrases, not continuous prose or strict vocabulary tags. Include the main subject, scene, composition, lighting and style when relevant. Keep modifiers attached to the objects they describe and preserve important spatial relationships within phrases. Do not invent model-specific parameters."
   },
   {
     "id": "illustrious",
-    "label": "Danbooru Tags",
+    "label": "Danbooru Tags (Illustrious / Forge)",
     "instruction": "Use recognizable comma-separated Danbooru-style tags, with concise visual phrases when no suitable tag preserves an important visible detail or relationship. Prefer established tags; do not invent tags or model-specific quality tags. No continuous prose or model-specific parameters unless requested."
   },
   {
