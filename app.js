@@ -59,7 +59,12 @@ window.buildVisionInstruction=()=>{
     format==='prose'?'Prefer a complete, shorter answer to an unfinished one. Finish the last sentence.':
     'Return a complete response in the requested format.'
   ].filter(Boolean);
-  return {instruction:parts.join('\n\n'),format};
+  return {instruction:parts.join('\n\n'),format,refinement:{
+    task:task.label,
+    syntax:task.prompt?(syntax.id==='custom'?customSyntax:syntax.instruction):'',
+    length:length.label,
+    shaping:shaping.instruction
+  }};
 };
 window.visionOutput=(value,format)=>{
   const has=!!value.trim();
