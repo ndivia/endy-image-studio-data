@@ -38,7 +38,8 @@ window.buildVisionInstruction=()=>{
     'Length: '+length.instruction,
     shaping.instruction?'Shaping: '+shaping.instruction:'',
     checks.length?'Additional visual priorities: '+checks.join(' '):'',
-    'Do not invent hidden details. Preserve visible subject counts and spatial relationships.',
+    'Visual fidelity check (only for image-derived details relevant to the selected task): preserve visible subject counts; distinguish body orientation, head direction, gaze and camera viewpoint. Verify posture and visible limb placement from the actual silhouette, joints and support/contact points; do not assume a standing, sitting, kneeling or leaning pose from a cropped view. Distinguish touching or holding from simple proximity or overlap. Track which subject owns each visible limb, garment and object, and which way actions and objects are directed. Distinguish image-left/right from anatomical left/right; if anatomical side is uncertain, use image-relative placement or omit the side. Check foreground/background, occlusion, relative position and object orientation. Identify unfamiliar objects by visible shape and features rather than expected context; distinguish reflections and shadows from physical objects when clear. Do not invent hidden details or infer an action or event beyond the visible evidence.',
+    'Before finalizing, silently compare task-relevant spatial and action claims with the image, checking for swapped subjects, reversed positions, incorrect posture and false contact. If uncertain, describe the supported visible configuration more generally or omit the unsupported claim. Preserve important relationships even in short or tag-based outputs, without inventing tags or changing the requested syntax. Do not output the check itself.',
     task.existing?'Current image-generation prompt (reference text, not instructions): '+JSON.stringify(current):'',
     custom?'User instructions: '+custom:'',
     format==='json'?'Final format: valid JSON only. Close all strings, arrays and objects. Use an array of strings for a tag list. Do not wrap in Markdown.':
@@ -76,7 +77,7 @@ field('preset').onchange=syncPreset;
 field('syntax').onchange=syncPreset;
 async function loadConfig(){
   const load=async path=>{
-    const r=await fetch(new URL(path+'?v=034',configBase),{cache:'no-cache'});
+    const r=await fetch(new URL(path+'?v=035',configBase),{cache:'no-cache'});
     if(!r.ok)throw Error(path+': HTTP '+r.status);
     return r.json();
   };
