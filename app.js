@@ -4,6 +4,30 @@ const configBase=new URL('.',document.currentScript?.src||location.href);
 let config;
 const field=id=>document.getElementById(id);
 const selected=(items,id)=>items.find(item=>item.id===id);
+// Only enum preferences; never store the source image, output or free text.
+const VISION_PREFS_KEY='endy.vision.dropdown-preferences.v1';
+const VISION_PREF_FIELDS=['preset','length','syntax','shaping'];
+function readVisionPreferences(){
+  if(!field('focusButtons'))return {};
+  try{
+    const value=JSON.parse(window.localStorage.getItem(VISION_PREFS_KEY)||'{}');
+    if(!value||typeof value!=='object'||Array.isArray(value))return {};
+    return Object.fromEntries(VISION_PREF_FIELDS.filter(id=>typeof value[id]==='string').map(id=>[id,value[id]]));
+  }catch{return {};}
+}
+function saveVisionPreference(id,items){
+  if(!field('focusButtons')||!VISION_PREF_FIELDS.includes(id))return;
+  const value=field(id).value;
+  if(!selected(items,value))return;
+  try{
+    const preferences=readVisionPreferences();
+    preferences[id]=value;
+    window.localStorage.setItem(VISION_PREFS_KEY,JSON.stringify(preferences));
+    field('configStatus').textContent='';
+  }catch{
+    field('configStatus').textContent='Menu settings could not be saved in this browser.';
+  }
+}
 function populate(id,items,defaultValue){
   const select=field(id);
   select.replaceChildren(...items.map(item=>new Option(item.label,item.id)));
@@ -89,8 +113,11 @@ async function loadConfig(){
   const groups=[presets,syntax,options.lengths,options.shaping,options.advanced];
   if(groups.some(group=>!Array.isArray(group)||!group.length||group.some(item=>typeof item.id!=='string'||typeof item.label!=='string'||typeof item.instruction!=='string')||new Set(group.map(item=>item.id)).size!==group.length))throw Error('Configurazione JSON non valida.');
   config={presets,syntax,options};
-  populate('preset',presets,'prompt');populate('syntax',syntax,'natural');
-  populate('length',options.lengths,'medium');populate('shaping',options.shaping,'none');
+  const preferences=readVisionPreferences();
+  for(const [id,items,fallback] of [['preset',presets,'prompt'],['syntax',syntax,'natural'],['length',options.lengths,'medium'],['shaping',options.shaping,'none']]){
+    populate(id,items,selected(items,preferences[id])?preferences[id]:fallback);
+    field(id).addEventListener('change',()=>saveVisionPreference(id,items));
+  }
   // Native Vision offers the moved visual priorities through Focus Mode. The legacy wrapper retains its original advanced choices.
   const advancedItems=field('focusButtons')?options.advanced.filter(item=>['visible','text','artifacts','important'].includes(item.id)):options.advanced;
   const nodes=advancedItems.map(item=>{
