@@ -1,12 +1,15 @@
 'use strict';
 const $=id=>document.getElementById(id);
 let image=null, previewUrl='', busy=false, loading=false, imageSelection=0;
+let analyzedSelection=-1, selectedRegion=null, regionBusy=false;
+const REGION_NAMES=['A1','A2','A3','B1','B2','B3','C1','C2','C3'];
 function log(message){$('log').textContent+=new Date().toLocaleTimeString()+' '+message+'\n';}
 function status(message){$('status').textContent=message;log(message);}
 function refresh(){
   $('analyze').disabled=!image||busy||loading||!window.visionConfigReady||typeof window.visionNativeAI!=='function';
   for(const id of ['file','fileAny','browseFiles','browsePhotos'])$(id).disabled=busy;
-  $('analyze').textContent=busy?'Analyzing…':loading?'Loading image…':'Analyze image';
+  $('analyze').textContent=busy&&!regionBusy?'Analyzing…':loading?'Loading image…':'Analyze image';
+  refreshRegion();
 }
 // Read selected bytes into browser-owned memory. No recompression or resizing.
 const IMAGE_LIMIT=10*1024*1024;
@@ -48,6 +51,7 @@ async function selectImage(f,origin='other'){
   if(busy)return;
   const selection=++imageSelection;
   image=null;loading=!!f;
+  resetRegion();$('previewFrame').hidden=true;
   if(previewUrl)URL.revokeObjectURL(previewUrl);
   previewUrl='';$('preview').hidden=true;$('preview').removeAttribute('src');
   refresh();
@@ -97,6 +101,7 @@ async function selectImage(f,origin='other'){
     if(selection!==imageSelection)return;
     candidate.id='preview';candidate.alt='Source image preview';
     $('preview').replaceWith(candidate);
+    $('previewFrame').hidden=false;
     previewUrl=candidateUrl;candidateUrl='';
     image=source;
     imageStatus('Image ready: '+candidate.naturalWidth+' × '+candidate.naturalHeight+' · '+mime.replace('image/','').toUpperCase()+' · '+(source.size/1024).toFixed(0)+' KiB.');
@@ -131,9 +136,90 @@ $('analyze').onclick=async()=>{
     const text=await window.visionNativeAI(built.instruction,source);
     if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
     $('out').value=text;window.visionOutput(text,built.format);
+    resetRegion();analyzedSelection=imageSelection;
     status('Analysis complete ('+((performance.now()-start)/1000).toFixed(1)+' s).');
   }catch(e){status('Analysis failed: '+String(e.message||e));}
   finally{clearTimeout(timer);busy=false;refresh();}
+};
+// Selective Vision is optional and never replaces or edits the global output.
+function regionAvailable(){return !!image&&analyzedSelection===imageSelection;}
+function regionStatus(message){$('regionStatus').textContent=message;if(message)log('Selection: '+message);}
+function clearRegionResult(){$('regionResult').value='';$('regionResultWrap').hidden=true;}
+function resetRegion(){analyzedSelection=-1;selectedRegion=null;clearRegionResult();$('regionStatus').textContent='';}
+function positionRegionGrid(){
+  if(!regionAvailable())return;
+  const frame=$('previewFrame').getBoundingClientRect(),preview=$('preview').getBoundingClientRect();
+  const grid=$('selectionGrid');
+  Object.assign(grid.style,{left:(preview.left-frame.left)+'px',top:(preview.top-frame.top)+'px',width:preview.width+'px',height:preview.height+'px'});
+}
+function refreshRegion(){
+  const available=regionAvailable();
+  $('selectionGrid').hidden=!available;
+  $('regionPanel').hidden=!available;
+  for(let i=0;i<REGION_NAMES.length;i++){
+    const button=$('region'+i);
+    button.disabled=busy||loading||!available;
+    button.setAttribute('aria-pressed',String(selectedRegion===i));
+  }
+  $('analyzeSelection').disabled=!available||selectedRegion===null||busy||loading;
+  $('analyzeSelection').textContent=regionBusy?'Analyzing selection…':'Analyze Selection';
+  $('selectionLabel').textContent=selectedRegion===null?'Select one of the nine regions on the image.':'Selected: '+REGION_NAMES[selectedRegion];
+  positionRegionGrid();
+}
+window.addEventListener('resize',positionRegionGrid);
+if(typeof ResizeObserver==='function')new ResizeObserver(positionRegionGrid).observe($('previewFrame'));
+for(let i=0;i<REGION_NAMES.length;i++){
+  $('region'+i).onclick=()=>{
+    if(busy||loading||!regionAvailable())return;
+    if(selectedRegion!==i){selectedRegion=i;clearRegionResult();$('regionStatus').textContent='';}
+    refreshRegion();
+  };
+}
+// Apply 8% padding on each side of the nominal cell (~16% shared overlap).
+function regionBounds(width,height,index){
+  if(!Number.isInteger(index)||index<0||index>=9||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1)throw Error('Invalid image or region.');
+  const col=index%3,row=Math.floor(index/3);
+  const px=Math.round(width/3*0.08),py=Math.round(height/3*0.08);
+  const x=Math.max(0,Math.floor(width*col/3)-px),y=Math.max(0,Math.floor(height*row/3)-py);
+  const right=Math.min(width,Math.ceil(width*(col+1)/3)+px),bottom=Math.min(height,Math.ceil(height*(row+1)/3)+py);
+  return {x,y,width:right-x,height:bottom-y};
+}
+async function createRegionFile(index){
+  const source=$('preview'),bounds=regionBounds(source.naturalWidth,source.naturalHeight,index);
+  const canvas=document.createElement('canvas');
+  try{
+    canvas.width=bounds.width;canvas.height=bounds.height;
+    const context=canvas.getContext('2d');
+    if(!context)throw Error('Cannot create a crop on this device.');
+    context.drawImage(source,bounds.x,bounds.y,bounds.width,bounds.height,0,0,bounds.width,bounds.height);
+    const blob=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('Crop encoding timed out.')),IMAGE_TIMEOUT);
+      try{canvas.toBlob(result=>{clearTimeout(timer);result?resolve(result):reject(Error('Cannot encode image crop.'));},'image/png');}
+      catch(e){clearTimeout(timer);reject(e);}
+    });
+    if(!blob.size||blob.size>IMAGE_LIMIT)throw Error('Selected crop exceeds the 10 MiB limit. Try a smaller source image.');
+    if(blob.type!=='image/png')throw Error('Unsupported crop encoding.');
+    log('Crop '+REGION_NAMES[index]+': x='+bounds.x+', y='+bounds.y+', '+bounds.width+' × '+bounds.height+' px; '+blob.size+' bytes.');
+    return new File([blob],'vision-selection-'+REGION_NAMES[index]+'.png',{type:'image/png'});
+  }finally{canvas.width=0;canvas.height=0;}
+}
+$('analyzeSelection').onclick=async()=>{
+  if(busy||loading||!regionAvailable()||selectedRegion===null||typeof window.visionNativeAI!=='function')return;
+  const index=selectedRegion,start=performance.now();
+  busy=true;regionBusy=true;clearRegionResult();refresh();regionStatus('Preparing selected region…');
+  let timer;
+  try{
+    const crop=await createRegionFile(index);
+    // Keep this experiment independent of the global answer to avoid reinforcing its errors.
+    const instruction='Describe only the visible details in this cropped region ('+REGION_NAMES[index]+', '+['top','middle','bottom'][Math.floor(index/3)]+' '+['left','center','right'][index%3]+' of the original image, with small overlapping margins). Describe the actual visible subjects, objects, shapes, posture and spatial/contact relationships where supported. Do not infer the full scene or occluded features, or guess exact identities. Use clear, concise English prose and return only the localized description.';
+    regionStatus('Analyzing selected region '+REGION_NAMES[index]+'…');
+    timer=setTimeout(()=>regionStatus('Selection analysis is taking longer than expected. Do not retry while it is running.'),180000);
+    const text=await window.visionNativeAI(instruction,crop);
+    if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
+    $('regionResult').value=text;$('regionResultWrap').hidden=false;
+    regionStatus('Region '+REGION_NAMES[index]+' analyzed ('+((performance.now()-start)/1000).toFixed(1)+' s). Global output unchanged.');
+  }catch(e){regionStatus('Selection analysis failed: '+String(e.message||e));}
+  finally{clearTimeout(timer);regionBusy=false;busy=false;refresh();}
 };
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('out').value);status('Copied.');}
