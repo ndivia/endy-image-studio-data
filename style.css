@@ -37,3 +37,11 @@
   .vision-shell-header .endy-banner{grid-row:4}
   .vision-shell-header .vision-local-nav{grid-row:5}
 }
+
+/* Analysis depth: independent from output length and syntax. */
+.analysis-depth{min-width:0;margin:10px 0}
+.analysis-depth-label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.analysis-depth-label label{margin:0}
+.analysis-depth-label output{color:var(--accent);font-weight:650}
+#analysisDepth{width:100%;min-height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
+#analysisDepthHint{margin:0 0 6px}

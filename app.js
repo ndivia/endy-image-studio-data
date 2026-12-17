@@ -17,12 +17,24 @@ function syncPreset(){
   field('customSyntaxWrap').hidden=!preset.prompt||field('syntax').value!=='custom';
   field('custom').placeholder=preset.id==='custom'?'Enter your instructions (required)…':'Optional additional instructions…';
 }
+function currentAnalysisDepth(){
+  return selected(config.options.depths,field('analysisDepth')?.value||'2')||selected(config.options.depths,'2');
+}
+function syncAnalysisDepth(){
+  const control=field('analysisDepth');
+  if(!control||!config)return;
+  const depth=currentAnalysisDepth();
+  field('analysisDepthValue').textContent=depth.label;
+  field('analysisDepthHint').textContent=depth.hint;
+  control.setAttribute('aria-valuetext',depth.label);
+}
 window.buildVisionInstruction=()=>{
   if(!window.visionConfigReady)throw Error('Configurazione non disponibile.');
   const task=selected(config.presets,field('preset').value);
   const syntax=selected(config.syntax,field('syntax').value);
   const length=selected(config.options.lengths,field('length').value);
   const shaping=selected(config.options.shaping,field('shaping').value);
+  const depth=currentAnalysisDepth();
   const custom=field('custom').value.trim(), current=field('existing').value.trim(), customSyntax=field('customSyntax').value.trim();
   if(task.existing&&!current)throw Error('Inserire il prompt corrente.');
   if(task.id==='custom'&&!custom)throw Error('Inserire le istruzioni personalizzate.');
@@ -35,6 +47,7 @@ window.buildVisionInstruction=()=>{
     'Task: '+task.instruction,
     task.prompt?'Target syntax: '+syntax.instruction:'',
     task.prompt&&syntax.id==='custom'?'Custom syntax: '+customSyntax:'',
+    depth.instruction?'Analysis depth: '+depth.instruction:'',
     'Length: '+length.instruction,
     shaping.instruction?'Shaping: '+shaping.instruction:'',
     checks.length?'Additional visual priorities: '+checks.join(' '):'',
@@ -74,15 +87,17 @@ document.addEventListener('paste',e=>{
 });
 field('preset').onchange=syncPreset;
 field('syntax').onchange=syncPreset;
+field('analysisDepth')?.addEventListener('input',syncAnalysisDepth);
 async function loadConfig(){
   const load=async path=>{
-    const r=await fetch(new URL(path+'?v=036',configBase),{cache:'no-cache'});
+    const r=await fetch(new URL(path+'?v=037',configBase),{cache:'no-cache'});
     if(!r.ok)throw Error(path+': HTTP '+r.status);
     return r.json();
   };
   const [presets,syntax,options]=await Promise.all(['presets.json','syntax.json','options.json'].map(load));
-  const groups=[presets,syntax,options.lengths,options.shaping,options.advanced];
+  const groups=[presets,syntax,options.lengths,options.shaping,options.advanced,options.depths];
   if(groups.some(group=>!Array.isArray(group)||!group.length||group.some(item=>typeof item.id!=='string'||typeof item.label!=='string'||typeof item.instruction!=='string')||new Set(group.map(item=>item.id)).size!==group.length))throw Error('Configurazione JSON non valida.');
+  if(options.depths.length!==5||options.depths.some((item,index)=>item.id!==String(index+1)||typeof item.hint!=='string')||options.depths[1].instruction!=='')throw Error('Invalid analysis depth configuration.');
   config={presets,syntax,options};
   populate('preset',presets,'prompt');populate('syntax',syntax,'natural');
   populate('length',options.lengths,'medium');populate('shaping',options.shaping,'none');
@@ -91,6 +106,6 @@ async function loadConfig(){
     input.type='checkbox';input.value=item.id;label.append(input,document.createTextNode(item.label));return label;
   });
   field('advancedList').replaceChildren(...nodes);
-  syncPreset();window.visionConfigReady=true;field('configStatus').textContent='';refresh();
+  syncPreset();syncAnalysisDepth();window.visionConfigReady=true;field('configStatus').textContent='';refresh();
 }
 loadConfig().catch(e=>{field('configStatus').textContent='Errore caricamento configurazioni: '+e.message;refresh();});

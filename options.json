@@ -129,5 +129,37 @@
       "label": "Important details only",
       "instruction": "Omit insignificant details and avoid repetitive phrasing."
     }
+  ],
+  "depths": [
+    {
+      "id": "1",
+      "label": "Essential",
+      "hint": "Focus on the main visible elements.",
+      "instruction": "Prioritize the clearest, most consequential visual evidence within the task. Limit inspection of incidental details; retain required relationships and respect the requested output length and syntax without padding."
+    },
+    {
+      "id": "2",
+      "label": "Balanced",
+      "hint": "Standard analysis.",
+      "instruction": ""
+    },
+    {
+      "id": "3",
+      "label": "Detailed",
+      "hint": "Look more closely at distinctive secondary details.",
+      "instruction": "Inspect distinctive secondary elements relevant to the task and their relationship to the main subject. Prioritize visible evidence over generic descriptions; keep the requested length and syntax."
+    },
+    {
+      "id": "4",
+      "label": "Precision",
+      "hint": "Focus on accurate positions, poses and interactions.",
+      "instruction": "For task-relevant spatial relationships, poses and interactions, check visible points of support and contact before describing them. Distinguish actual contact from proximity or overlap, and avoid specifying an exact pose or side when the evidence is ambiguous. Keep the requested length and syntax."
+    },
+    {
+      "id": "5",
+      "label": "Exhaustive",
+      "hint": "Inspect the scene broadly and check uncertain details.",
+      "instruction": "Inspect the full image for task-relevant distinctive details and relationships, including partly visible elements when identifiable. Recheck the intended description against visible evidence for consequential omissions or mismatches; prefer a broader accurate description to guessing. Respect the requested length and syntax; do not output your verification."
+    }
   ]
 }
