@@ -1,0 +1,149 @@
+// ENDY Vision -> Image standalone sender.
+// Mirrors Character's confirmed independent-tab flow; Bridge 1.0, text.apply only.
+import {createBridge} from 'https://cdn.jsdelivr.net/gh/ndivia/endy-studio-bridge@eef772a5ef393e9b9750715df0d458620021b926/src/bridge.mjs';
+import {createWindowTransport} from 'https://cdn.jsdelivr.net/gh/ndivia/endy-studio-bridge@eef772a5ef393e9b9750715df0d458620021b926/src/transport.mjs';
+
+const IMAGE_ORIGIN = 'https://3dafbbb85bce714e59299643c4bc58e7.perchance.org';
+const VISION_ORIGIN = 'https://c9f897691a5aaa263f5cf1a915b20b4a.perchance.org';
+const PROTOCOL = 'endy.tabs.probe';
+const params = new URLSearchParams(location.search);
+const btn = document.getElementById('sendToImage');
+const note = document.getElementById('sendStatus');
+
+// Embedded Vision uses the Image-owned local adapter instead of this module.
+if (btn && note && !window.visionSendToImage &&
+    location.origin === VISION_ORIGIN &&
+    !params.has('bridgeLaunchId') && !params.has('parentOrigin')) {
+  let tab = null, partner = null, transport = null, session = null;
+  let launchId = null, phase = 'standalone', disposed = false;
+  let pending = null, busy = false, connectTimer = null;
+
+  function refreshButton() { btn.disabled = busy || !document.getElementById('out')?.value.trim(); }
+  function feedback(message) { note.textContent = message; }
+  function settle(result, error = null) {
+    const p = pending;
+    pending = null;
+    if (!p) return;
+    if (error) p.reject(error);
+    else p.resolve(result);
+  }
+  function clearConnection() {
+    clearTimeout(connectTimer);connectTimer=null;
+    try { session?.close(); } catch {}
+    try { transport?.close(); } catch {}
+    session=null;transport=null;partner=null;tab=null;launchId=null;
+    phase='standalone';
+  }
+  function ownsWindow(w) {
+    if (!w || !tab || tab.closed) return false;
+    if (w === tab) return true;
+    // Perchance's native Image runs inside the tab opened by Vision.
+    try { for(let i=0;i<tab.length;i++) if(tab.frames[i]===w) return true; } catch {}
+    return false;
+  }
+  async function sendConnected(payload) {
+    if (busy || disposed || session?.state !== 'ready') throw Error('NOT_CONNECTED');
+    busy=true;phase='sending';refreshButton();
+    try {
+      const answer=await session.sendContribution('text.apply', payload);
+      if (answer.status === 'applied') {phase='ready';return answer;}
+      if (answer.status === 'cancelled') {phase='ready';return answer;}
+      phase='ready';throw Error('NOT_APPLIED');
+    } catch (e) {
+      if (session?.state==='closed' || ['TIMEOUT_UNKNOWN_OUTCOME','DISCONNECTED_UNKNOWN_OUTCOME','DISCONNECTED'].includes(e?.message)) {
+        clearConnection();
+        throw Error('UNCONFIRMED_OUTCOME_CHECK_IMAGE_BEFORE_RETRY');
+      }
+      phase='ready';throw e;
+    } finally { busy=false;refreshButton(); }
+  }
+  async function onMessage(e) {
+    if (disposed || phase!=='opening' || e.origin!==IMAGE_ORIGIN || !ownsWindow(e.source)) return;
+    const m=e.data;
+    if (!m || m.protocol!==PROTOCOL || m.version!=='1.0' || m.launchId!==launchId) return;
+    if (m.type==='image.hello' && !session) {
+      partner=e.source;
+      try {
+        transport=createWindowTransport({localWindow:window,peerWindow:partner,peerOrigin:IMAGE_ORIGIN});
+        session=createBridge({transport,local:'vision',peer:'image',initiator:true,capabilities:['text.apply','session.close']});
+        partner.postMessage({protocol:PROTOCOL,version:'1.0',type:'vision.ack',launchId},IMAGE_ORIGIN);
+      } catch (err) {
+        clearConnection();settle(null,err);
+      }
+    } else if (m.type==='image.ready' && e.source===partner && session?.state==='idle') {
+      try {
+        await session.connect();
+        if (!session.capabilities.includes('text.apply')) throw Error('ACTION_NOT_NEGOTIATED');
+        clearTimeout(connectTimer);connectTimer=null;
+        phase='ready';
+        const snapshot=pending?.payload;
+        if (!snapshot) return;
+        // Exactly one send attempt for the immutable snapshot captured at Open & Send.
+        try { const result=await sendConnected(snapshot);settle(result); }
+        catch (err) {settle(null,err);}
+      } catch (err) {
+        clearConnection();settle(null,err);
+      }
+    }
+  }
+
+  function openDialog(text) {
+    return new Promise((resolve,reject)=>{
+      const dialog=document.createElement('dialog');
+      dialog.setAttribute('aria-label','Open ENDY Image Studio');
+      dialog.style.cssText='max-width:min(440px,90vw);border:1px solid #6f8198;border-radius:12px;background:#1a2535;color:#f5f7fb;padding:20px;box-shadow:0 12px 50px #0008';
+      const title=document.createElement('h3');title.textContent='Send Vision prompt to ENDY Image Studio?';
+      const explanation=document.createElement('p');explanation.textContent='Open Image in a separate tab and automatically add the current Vision prompt once connected?';
+      const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:12px';
+      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
+      const accept=document.createElement('button');accept.type='button';accept.textContent='Open & Send';
+      actions.append(cancel,accept);dialog.append(title,explanation,actions);document.body.append(dialog);
+      let decided=false;
+      function close(){if(dialog.open)dialog.close();dialog.remove();}
+      function cancelTransfer(){if(decided)return;decided=true;close();resolve({status:'cancelled'});}
+      cancel.onclick=cancelTransfer;
+      dialog.addEventListener('cancel',e=>{e.preventDefault();cancelTransfer();});
+      accept.onclick=()=>{
+        if(decided)return;
+        // Preserve the user activation: no await before window.open.
+        const id=crypto.randomUUID();
+        const url=new URL(IMAGE_ORIGIN+'/endy-image');url.searchParams.set('endyTabsLaunch',id);
+        const opened=window.open(url.href,'_blank');
+        if (!opened) { decided=true;close();reject(Error('POPUP_BLOCKED'));return; }
+        decided=true;close();
+        clearConnection();
+        tab=opened;launchId=id;phase='opening';
+        pending={payload:{text},resolve,reject};
+        connectTimer=setTimeout(()=>{
+          if (phase==='opening' && launchId===id) {
+            clearConnection();settle(null,Error('CONNECTION_TIMEOUT_NO_TRANSFER_CONFIRMED'));
+          }
+        },35000);
+      };
+      try {dialog.showModal();}catch(e){dialog.remove();reject(e);}
+    });
+  }
+
+  window.visionSendToImage=async text=>{
+    const value=String(text||'');
+    if(!value.trim())throw Error('EMPTY_VISION_TEXT');
+    // Same 1 MiB Bridge envelope budget as Character; fail before opening a tab.
+    if(new TextEncoder().encode(value).length>900000)throw Error('VISION_TEXT_TOO_LONG');
+    if(disposed||busy||phase==='opening')throw Error('TRANSFER_ALREADY_IN_PROGRESS');
+    if(session?.state==='closed' || tab?.closed)clearConnection();
+    if(session?.state==='ready')return sendConnected({text:value});
+    return openDialog(value);
+  };
+
+  window.addEventListener('message',onMessage);
+  window.addEventListener('pagehide',()=>{
+    disposed=true;window.removeEventListener('message',onMessage);
+    if(pending)settle(null,Error('DISCONNECTED_UNKNOWN_OUTCOME'));
+    clearConnection();
+  },{once:true});
+  setInterval(()=>{if(!disposed && tab?.closed && phase!=='opening' && !busy)clearConnection();},1200);
+  feedback('Standalone · Send to Image opens an independent tab when needed.');
+  // Refresh the existing Vision button without replacing its own click handler.
+  document.getElementById('out')?.dispatchEvent(new Event('input',{bubbles:true}));
+  refreshButton();
+}

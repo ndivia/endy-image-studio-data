@@ -390,6 +390,7 @@ $('sendToImage').onclick=async()=>{
   sendBusy=true;refreshRefinement();$('sendStatus').textContent='Sending to Image…';
   try{
     const result=await window.visionSendToImage(text);
+    if(result?.status==='cancelled'){$('sendStatus').textContent='Transfer cancelled. Output kept in Vision.';return;}
     if(result?.status!=='applied')throw Error('Image did not confirm receipt.');
     $('sendStatus').textContent='Sent to Image · Free Prompt updated.';
   }catch(e){$('sendStatus').textContent='Send failed: '+String(e.message||e)+'. Output kept in Vision.';}
