@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 let image=null, previewUrl='', busy=false, loading=false, imageSelection=0;
 let analyzedSelection=-1, selectedRegions=[], regionBusy=false, refineBusy=false;
-let globalFormat=null, globalRefinement=null, proposalBase=null;
+let globalFormat=null, globalRefinement=null, undoRefinement=null, sendBusy=false;
 let selectedFocus='all', observation=null;
 const REGION_NAMES=['A1','A2','A3','B1','B2','B3','C1','C2','C3'];
 const FOCUS_MODES={
@@ -185,12 +185,11 @@ $('analyze').onclick=async()=>{
   }catch(e){status('Analysis failed: '+String(e.message||e));}
   finally{clearTimeout(timer);busy=false;refresh();}
 };
-// Selective Vision never edits the global output without explicit Apply refinement.
+// Apply successful refinement directly, keeping one reversible step.
 function regionAvailable(){return !!image&&analyzedSelection===imageSelection;}
 function regionStatus(message){$('regionStatus').textContent=message;if(message)log('Selection: '+message);}
-function clearProposal(){proposalBase=null;$('refineResult').value='';$('refineProposal').hidden=true;$('refineNotice').textContent='';}
-function clearRegionResult(){observation=null;$('regionResult').value='';$('regionResultWrap').hidden=true;clearProposal();$('refineStatus').textContent='';}
-function resetRegion(){analyzedSelection=-1;selectedRegions=[];selectedFocus='all';$('customFocus').value='';globalFormat=null;globalRefinement=null;clearRegionResult();$('regionStatus').textContent='';}
+function clearRegionResult(){observation=null;$('regionResult').value='';$('regionResultWrap').hidden=true;$('refineStatus').textContent='';}
+function resetRegion(){analyzedSelection=-1;selectedRegions=[];selectedFocus='all';$('customFocus').value='';globalFormat=null;globalRefinement=null;undoRefinement=null;clearRegionResult();$('regionStatus').textContent='';}
 function positionRegionGrid(){
   if(!regionAvailable())return;
   const frame=$('previewFrame').getBoundingClientRect(),preview=$('preview').getBoundingClientRect();
@@ -333,11 +332,10 @@ function refineStatus(message){$('refineStatus').textContent=message;if(message)
 function refreshRefinement(){
   $('refineGlobal').disabled=busy||loading||!refinementAvailable();
   $('refineGlobal').textContent=refineBusy?'Refining global prompt…':'Refine Global Prompt';
-  const hasProposal=proposalBase!==null&&!!$('refineResult').value;
-  const stale=hasProposal&&$('out').value!==proposalBase;
-  $('applyRefinement').disabled=busy||!hasProposal||stale;
-  $('discardRefinement').disabled=busy||!hasProposal;
-  $('refineNotice').textContent=stale?'The global output has changed. Run refinement again before applying.':'';
+  $('undoRefinement').disabled=busy||loading||!undoRefinement||$('out').value!==undoRefinement.after;
+  $('sendToImage').disabled=busy||loading||sendBusy||!$('out').value.trim()||typeof window.visionSendToImage!=='function';
+  $('sendToImage').textContent=sendBusy?'Sending…':'Send to Image';
+  $('sendToImage').title=typeof window.visionSendToImage==='function'?'Append current output to Image Free Prompt':'Open Vision from Image to send directly.';
 }
 function buildRefinementInstruction(base,local,selection){
   const metadata=globalRefinement||{};
@@ -365,28 +363,41 @@ $('refineGlobal').onclick=async()=>{
   const base=$('out').value,local=$('regionResult').value,selection=observation,start=performance.now();
   const instruction=buildRefinementInstruction(base,local,selection);
   if(instruction.length>10000){refineStatus('Refinement instruction exceeds 10000 characters. Shorten the global text or localized description.');return;}
-  clearProposal();busy=true;refineBusy=true;refresh();refineStatus('Refining the global prompt against the full image…');
+  busy=true;refineBusy=true;refresh();refineStatus('Refining the global prompt against the full image…');
   const timer=setTimeout(()=>refineStatus('Refinement is taking longer than expected. Do not retry while it is running.'),180000);
   try{
     const text=await window.visionNativeAI(instruction,image);
     if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
     if(globalFormat==='json'){try{JSON.parse(text);}catch{throw Error('Refinement did not return valid JSON.');}}
-    proposalBase=base;$('refineResult').value=text;$('refineProposal').hidden=false;
-    refineStatus('Refinement ready ('+((performance.now()-start)/1000).toFixed(1)+' s). Review the proposal under Generated output.');
+    if($('out').value!==base){refineStatus('Global output changed during refinement. Your edits were kept. Run refinement again.');return;}
+    if(text===base){refineStatus('No correction needed. Global output unchanged.');return;}
+    undoRefinement={before:base,after:text,format:globalFormat};
+    $('out').value=text;window.visionOutput(text,globalFormat);
+    refineStatus('Refinement applied ('+((performance.now()-start)/1000).toFixed(1)+' s).');
+    status('Refinement applied to global output.');
   }catch(e){refineStatus('Refinement failed: '+String(e.message||e));}
   finally{clearTimeout(timer);refineBusy=false;busy=false;refresh();}
 };
-$('applyRefinement').onclick=()=>{
-  if(busy||proposalBase===null||$('out').value!==proposalBase||!$('refineResult').value)return;
-  $('out').value=$('refineResult').value;window.visionOutput($('out').value,globalFormat);
-  clearProposal();refineStatus('Refinement applied.');status('Refinement applied to global output.');refresh();
+$('undoRefinement').onclick=()=>{
+  if(busy||loading||!undoRefinement||$('out').value!==undoRefinement.after)return;
+  const previous=undoRefinement;undoRefinement=null;
+  $('out').value=previous.before;window.visionOutput(previous.before,previous.format);
+  refineStatus('Last refinement undone.');status('Previous global output restored.');refresh();
 };
-$('discardRefinement').onclick=()=>{
-  if(busy||proposalBase===null)return;
-  clearProposal();refineStatus('Refinement discarded. Global output unchanged.');refresh();
+$('sendToImage').onclick=async()=>{
+  if(busy||loading||sendBusy||!$('out').value.trim()||typeof window.visionSendToImage!=='function')return;
+  const text=$('out').value;
+  sendBusy=true;refreshRefinement();$('sendStatus').textContent='Sending to Image…';
+  try{
+    const result=await window.visionSendToImage(text);
+    if(result?.status!=='applied')throw Error('Image did not confirm receipt.');
+    $('sendStatus').textContent='Sent to Image · Free Prompt updated.';
+  }catch(e){$('sendStatus').textContent='Send failed: '+String(e.message||e)+'. Output kept in Vision.';}
+  finally{sendBusy=false;refreshRefinement();}
 };
-$('out').addEventListener('input',refreshRefinement);
-$('clear').addEventListener('click',()=>queueMicrotask(refreshRefinement));
+$('out').addEventListener('input',()=>{undoRefinement=null;$('sendStatus').textContent='';refreshRefinement();});
+$('clear').addEventListener('click',()=>{undoRefinement=null;$('sendStatus').textContent='';queueMicrotask(refreshRefinement);});
+if(typeof window.visionSendToImage!=='function')$('sendStatus').textContent='Open Vision from Image to send directly.';
 $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText($('out').value);status('Copied.');}
   catch{$('out').focus();$('out').select();status('Text selected. Press Ctrl+C to copy.');}
