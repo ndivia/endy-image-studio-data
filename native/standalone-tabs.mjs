@@ -36,9 +36,20 @@ if (btn && note && !window.visionSendToImage &&
   }
   function ownsWindow(w) {
     if (!w || !tab || tab.closed) return false;
-    if (w === tab) return true;
-    // Perchance's native Image runs inside the tab opened by Vision.
-    try { for(let i=0;i<tab.length;i++) if(tab.frames[i]===w) return true; } catch {}
+    // Verify the exact window.open result or its nested descendants. Perchance
+    // can wrap the native Image iframe inside more than one frame.
+    const queue=[{win:tab,depth:0}],seen=new Set();
+    while(queue.length && seen.size<40) {
+      const {win,depth}=queue.shift();
+      if(!win || seen.has(win))continue;
+      if(win===w)return true;
+      seen.add(win);
+      if(depth>=8)continue;
+      try {
+        const count=Math.min(win.length,40);
+        for(let i=0;i<count;i++)queue.push({win:win.frames[i],depth:depth+1});
+      } catch {}
+    }
     return false;
   }
   async function sendConnected(payload) {
@@ -63,6 +74,7 @@ if (btn && note && !window.visionSendToImage &&
     if (!m || m.protocol!==PROTOCOL || m.version!=='1.0' || m.launchId!==launchId) return;
     if (m.type==='image.hello' && !session) {
       partner=e.source;
+      feedback('Image found. Negotiating Bridge…');
       try {
         transport=createWindowTransport({localWindow:window,peerWindow:partner,peerOrigin:IMAGE_ORIGIN});
         session=createBridge({transport,local:'vision',peer:'image',initiator:true,capabilities:['text.apply','session.close']});
@@ -72,6 +84,7 @@ if (btn && note && !window.visionSendToImage &&
       }
     } else if (m.type==='image.ready' && e.source===partner && session?.state==='idle') {
       try {
+        feedback('Connecting to Image…');
         await session.connect();
         if (!session.capabilities.includes('text.apply')) throw Error('ACTION_NOT_NEGOTIATED');
         clearTimeout(connectTimer);connectTimer=null;
@@ -116,6 +129,7 @@ if (btn && note && !window.visionSendToImage &&
         pending={payload:{text},resolve,reject};
         connectTimer=setTimeout(()=>{
           if (phase==='opening' && launchId===id) {
+            feedback('Image did not confirm the connection. No automatic retry.');
             clearConnection();settle(null,Error('CONNECTION_TIMEOUT_NO_TRANSFER_CONFIRMED'));
           }
         },35000);
