@@ -15,7 +15,7 @@ if (btn && note && !window.visionSendToImage &&
     location.origin === VISION_ORIGIN &&
     !params.has('bridgeLaunchId') && !params.has('parentOrigin')) {
   let tab = null, partner = null, transport = null, session = null;
-  let launchId = null, phase = 'standalone', disposed = false;
+  let launchId = null, phase = 'standalone', disposed = false, probeTimer = null;
   let pending = null, busy = false, connectTimer = null;
 
   function refreshButton() { btn.disabled = busy || !document.getElementById('out')?.value.trim(); }
@@ -29,6 +29,7 @@ if (btn && note && !window.visionSendToImage &&
   }
   function clearConnection() {
     clearTimeout(connectTimer);connectTimer=null;
+    clearInterval(probeTimer);probeTimer=null;
     try { session?.close(); } catch {}
     try { transport?.close(); } catch {}
     session=null;transport=null;partner=null;tab=null;launchId=null;
@@ -51,6 +52,26 @@ if (btn && note && !window.visionSendToImage &&
       } catch {}
     }
     return false;
+  }
+  // Mobile tabs can pause the opener's timers. This is a reciprocal, text-free
+  // availability beacon on the existing authenticated WindowProxy route.
+  // Image validates the exact sender origin, opener ancestry and launch ID,
+  // then replies with the established image.hello bootstrap.
+  function announceVisionAvailable() {
+    if(disposed || phase!=='opening' || !tab || tab.closed || !launchId)return;
+    const queue=[{win:tab,depth:0}],seen=new Set();
+    while(queue.length && seen.size<40) {
+      const {win,depth}=queue.shift();
+      if(!win || seen.has(win))continue;
+      seen.add(win);
+      try {
+        win.postMessage({protocol:PROTOCOL,version:'1.0',type:'vision.available',launchId},IMAGE_ORIGIN);
+      } catch {}
+      if(depth>=8)continue;
+      try {
+        for(let i=0,n=Math.min(win.length,40);i<n;i++)queue.push({win:win.frames[i],depth:depth+1});
+      } catch {}
+    }
   }
   async function sendConnected(payload) {
     if (busy || disposed || session?.state !== 'ready') throw Error('NOT_CONNECTED');
@@ -88,6 +109,7 @@ if (btn && note && !window.visionSendToImage &&
         await session.connect();
         if (!session.capabilities.includes('text.apply')) throw Error('ACTION_NOT_NEGOTIATED');
         clearTimeout(connectTimer);connectTimer=null;
+        clearInterval(probeTimer);probeTimer=null;
         phase='ready';
         const snapshot=pending?.payload;
         if (!snapshot) return;
@@ -127,12 +149,19 @@ if (btn && note && !window.visionSendToImage &&
         clearConnection();
         tab=opened;launchId=id;phase='opening';
         pending={payload:{text},resolve,reject};
+        feedback(/android/i.test(navigator.userAgent)
+          ? 'Android: Image opened. If transfer does not start, return briefly to Vision.'
+          : 'Image opened. Waiting for the Bridge handshake…');
+        // On Android the new tab often freezes the original Vision context.
+        // Probe from Vision on reactivation as well as from Image.
+        announceVisionAvailable();
+        probeTimer=setInterval(announceVisionAvailable,1000);
         connectTimer=setTimeout(()=>{
           if (phase==='opening' && launchId===id) {
             feedback('Image did not confirm the connection. No automatic retry.');
             clearConnection();settle(null,Error('CONNECTION_TIMEOUT_NO_TRANSFER_CONFIRMED'));
           }
-        },35000);
+        },120000);
       };
       try {dialog.showModal();}catch(e){dialog.remove();reject(e);}
     });
@@ -150,7 +179,12 @@ if (btn && note && !window.visionSendToImage &&
   };
 
   window.addEventListener('message',onMessage);
+  const onResume=()=>{if(document.visibilityState==='visible')announceVisionAvailable();};
+  document.addEventListener('visibilitychange',onResume);
+  window.addEventListener('pageshow',onResume);
   window.addEventListener('pagehide',()=>{
+    document.removeEventListener('visibilitychange',onResume);
+    window.removeEventListener('pageshow',onResume);
     disposed=true;window.removeEventListener('message',onMessage);
     if(pending)settle(null,Error('DISCONNECTED_UNKNOWN_OUTCOME'));
     clearConnection();
