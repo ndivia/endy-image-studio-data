@@ -122,13 +122,36 @@ if (btn && note && !window.visionSendToImage &&
     }
   }
 
+  // Android may suspend Vision immediately after opening the new Image tab.
+  // Copy on the explicit Open & Send gesture to provide a secure manual fallback.
+  // Neither prompts nor clipboard data enter URLs, BroadcastChannel or storage.
+  function copyForAndroid(text) {
+    if(!/android/i.test(navigator.userAgent))return;
+    const field=document.createElement('textarea');
+    field.value=text;field.setAttribute('readonly','');
+    field.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    const oldFocus=document.activeElement;
+    document.body.appendChild(field);
+    let copied=false;
+    try{field.focus();field.select();copied=document.execCommand('copy');}
+    catch{}
+    field.remove();
+    try{oldFocus?.focus?.({preventScroll:true});}catch{}
+    if(!copied && navigator.clipboard?.writeText){
+      // Start under the same user gesture; do not await before window.open.
+      void navigator.clipboard.writeText(text).catch(()=>{});
+    }
+  }
   function openDialog(text) {
     return new Promise((resolve,reject)=>{
       const dialog=document.createElement('dialog');
       dialog.setAttribute('aria-label','Open ENDY Image Studio');
       dialog.style.cssText='max-width:min(440px,90vw);border:1px solid #6f8198;border-radius:12px;background:#1a2535;color:#f5f7fb;padding:20px;box-shadow:0 12px 50px #0008';
       const title=document.createElement('h3');title.textContent='Send Vision prompt to ENDY Image Studio?';
-      const explanation=document.createElement('p');explanation.textContent='Open Image in a separate tab and automatically add the current Vision prompt once connected?';
+      const explanation=document.createElement('p');
+      explanation.textContent=/android/i.test(navigator.userAgent)
+        ? 'Open Image and try sending automatically. Android may pause Vision; the prompt will also be copied to the clipboard for a manual Paste in Image if needed.'
+        : 'Open Image in a separate tab and automatically add the current Vision prompt once connected?';
       const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:12px';
       const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
       const accept=document.createElement('button');accept.type='button';accept.textContent='Open & Send';
@@ -141,8 +164,13 @@ if (btn && note && !window.visionSendToImage &&
       accept.onclick=()=>{
         if(decided)return;
         // Preserve the user activation: no await before window.open.
+        copyForAndroid(text);
         const id=crypto.randomUUID();
-        const url=new URL(IMAGE_ORIGIN+'/endy-image');url.searchParams.set('endyTabsLaunch',id);
+        const url=new URL(IMAGE_ORIGIN+'/endy-image');
+        url.searchParams.set('endyTabsLaunch',id);
+        // UI hint only. The receiver does not trust this query value to
+        // authenticate a peer; Bridge origin/window/session checks still apply.
+        url.searchParams.set('endyTabsSource','vision');
         const opened=window.open(url.href,'_blank');
         if (!opened) { decided=true;close();reject(Error('POPUP_BLOCKED'));return; }
         decided=true;close();
