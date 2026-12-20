@@ -122,9 +122,68 @@ if (btn && note && !window.visionSendToImage &&
     }
   }
 
-  // Android clipboard recovery must happen INSIDE the active modal dialog:
-  // its other descendants are inert. Never claim copying succeeded without
-  // a successful browser write, and never rely on a background clipboard write.
+  // One-tap Android path: use the EXISTING visible output textarea directly
+  // under the user's Send to Image click. No modal, inert controls or async
+  // clipboard promise that could lose user activation before window.open().
+  function copyVisiblePrompt(text) {
+    const output=document.getElementById('out');
+    if(!output || typeof output.select!=='function' || output.value!==text)return false;
+    const formerFocus=document.activeElement;
+    const oldStart=output.selectionStart,oldEnd=output.selectionEnd;
+    let copied=false;
+    try {
+      output.focus({preventScroll:true});
+      output.select();
+      copied=document.execCommand('copy')===true;
+    } catch {}
+    finally {
+      try {
+        if(Number.isInteger(oldStart)&&Number.isInteger(oldEnd))output.setSelectionRange(oldStart,oldEnd);
+        if(formerFocus && formerFocus!==output)formerFocus.focus({preventScroll:true});
+      } catch {}
+    }
+    return copied;
+  }
+
+  // Shared opener: the same Bridge launch/handshake for desktop and Android.
+  // Never store the creative payload in URL, broadcast or local storage.
+  function launchImage(text,resolve,reject) {
+    const id=crypto.randomUUID();
+    const url=new URL(IMAGE_ORIGIN+'/endy-image');
+    url.searchParams.set('endyTabsLaunch',id);
+    url.searchParams.set('endyTabsSource','vision');
+    // Keep window.open synchronous inside the original click gesture.
+    const opened=window.open(url.href,'_blank');
+    if(!opened){reject(Error('POPUP_BLOCKED'));return;}
+    clearConnection();
+    tab=opened;launchId=id;phase='opening';
+    if(/android/i.test(navigator.userAgent)){
+      pending={
+        payload:{text},
+        resolve:outcome=>feedback(outcome.status==='applied'
+          ? 'Confirmed: Vision prompt applied in Image.'
+          : 'Image opened but the automatic transfer was not applied. Paste into Image.'),
+        reject:()=>feedback('No confirmed transfer. Paste the copied prompt into Image.')
+      };
+      resolve({status:'launched'});
+    }else{
+      pending={payload:{text},resolve,reject};
+    }
+    feedback(/android/i.test(navigator.userAgent)
+      ? 'Image opened. Paste the copied prompt if the Bridge is interrupted.'
+      : 'Image opened. Waiting for the Bridge handshake…');
+    announceVisionAvailable();
+    probeTimer=setInterval(announceVisionAvailable,1000);
+    connectTimer=setTimeout(()=>{
+      if(phase==='opening'&&launchId===id){
+        feedback('Image did not confirm the connection. No automatic retry.');
+        clearConnection();settle(null,Error('CONNECTION_TIMEOUT_NO_TRANSFER_CONFIRMED'));
+      }
+    },120000);
+  }
+
+  // Only used on Android if the automatic copy is blocked by the browser,
+  // and on desktop where the existing explicit confirmation is intentional.
   function openDialog(text) {
     return new Promise((resolve,reject)=>{
       const dialog=document.createElement('dialog');
@@ -134,7 +193,7 @@ if (btn && note && !window.visionSendToImage &&
       const android=/android/i.test(navigator.userAgent);
       const explanation=document.createElement('p');
       explanation.textContent=android
-        ? 'Android may pause Vision in the background. Copy the current prompt first, then open Image. The automatic Bridge will still be attempted.'
+        ? 'Automatic copy was unavailable. Copy the current prompt here, then open Image. The Bridge will still be attempted.'
         : 'Open Image in a separate tab and automatically add the current Vision prompt once connected?';
       const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap';
       const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
@@ -185,46 +244,8 @@ if (btn && note && !window.visionSendToImage &&
       dialog.addEventListener('cancel',e=>{e.preventDefault();cancelTransfer();});
       accept.onclick=()=>{
         if(decided)return;
-        // Preserve the user activation: no await before window.open.
-        const id=crypto.randomUUID();
-        const url=new URL(IMAGE_ORIGIN+'/endy-image');
-        url.searchParams.set('endyTabsLaunch',id);
-        // UI hint only. The receiver does not trust this query value to
-        // authenticate a peer; Bridge origin/window/session checks still apply.
-        url.searchParams.set('endyTabsSource','vision');
-        const opened=window.open(url.href,'_blank');
-        if (!opened) { decided=true;close();reject(Error('POPUP_BLOCKED'));return; }
         decided=true;close();
-        clearConnection();
-        tab=opened;launchId=id;phase='opening';
-        if(/android/i.test(navigator.userAgent)){
-          // Android background tabs may not complete the cross-tab handshake.
-          // Keep the handshake and its one attempt alive, but return control
-          // to Vision's button instead of leaving it permanently "Sending".
-          pending={
-            payload:{text},
-            resolve:outcome=>feedback(outcome.status==='applied'
-              ? 'Confirmed: Vision prompt applied in Image.'
-              : 'Image opened, but the transfer was not applied. Use the Android fallback.'),
-            reject:()=>feedback('No confirmed transfer. Use the Android Paste Vision fallback in Image.')
-          };
-          resolve({status:'launched'});
-        } else {
-          pending={payload:{text},resolve,reject};
-        }
-        feedback(/android/i.test(navigator.userAgent)
-          ? 'Android: Image opened. If transfer does not start, return briefly to Vision.'
-          : 'Image opened. Waiting for the Bridge handshake…');
-        // On Android the new tab often freezes the original Vision context.
-        // Probe from Vision on reactivation as well as from Image.
-        announceVisionAvailable();
-        probeTimer=setInterval(announceVisionAvailable,1000);
-        connectTimer=setTimeout(()=>{
-          if (phase==='opening' && launchId===id) {
-            feedback('Image did not confirm the connection. No automatic retry.');
-            clearConnection();settle(null,Error('CONNECTION_TIMEOUT_NO_TRANSFER_CONFIRMED'));
-          }
-        },120000);
+        launchImage(text,resolve,reject);
       };
       try {dialog.showModal();}catch(e){dialog.remove();reject(e);}
     });
@@ -238,6 +259,12 @@ if (btn && note && !window.visionSendToImage &&
     if(disposed||busy||phase==='opening')throw Error('TRANSFER_ALREADY_IN_PROGRESS');
     if(session?.state==='closed' || tab?.closed)clearConnection();
     if(session?.state==='ready')return sendConnected({text:value});
+    if(/android/i.test(navigator.userAgent) && copyVisiblePrompt(value)){
+      // Successful synchronous copy: skip the modal entirely.
+      return new Promise((resolve,reject)=>launchImage(value,resolve,reject));
+    }
+    // Browser denied direct copy: keep the selectable, explicitly confirmed
+    // dialog instead of opening Image with an unknown clipboard state.
     return openDialog(value);
   };
 
