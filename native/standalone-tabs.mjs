@@ -149,7 +149,7 @@ if (btn && note && !window.visionSendToImage &&
         const copyStatus=document.createElement('p');copyStatus.setAttribute('role','status');
         copyStatus.style.cssText='font-size:12px;line-height:1.45;margin:8px 0';
         copyStatus.textContent='Copy is required for a reliable Android backup before opening Image.';
-        const manual=document.createElement('label');manual.style.cssText='display:flex;gap:8px;align-items:center;font-size:12px';
+        const manual=document.createElement('label');manual.style.cssText='gap:8px;align-items:center;font-size:12px';
         const manualCheck=document.createElement('input');manualCheck.type='checkbox';
         manual.append(manualCheck,document.createTextNode('I copied the text manually'));
         manual.hidden=true;
@@ -168,7 +168,7 @@ if (btn && note && !window.visionSendToImage &&
             accept.disabled=false;manual.hidden=true;
             copyStatus.textContent='Copy reported successful. Tap Open Image. If transfer stalls, paste into the Android fallback panel.';
           }else{
-            manual.hidden=false;
+            manual.hidden=false;manual.style.display='flex';
             copyStatus.textContent='Copy was blocked by the browser. Long-press the prompt above, choose Select all and Copy, then tick the checkbox.';
             try{area.focus({preventScroll:true});area.select();}catch{}
           }
