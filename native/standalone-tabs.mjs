@@ -122,40 +122,62 @@ if (btn && note && !window.visionSendToImage &&
     }
   }
 
-  // Android may suspend Vision immediately after opening the new Image tab.
-  // Copy on the explicit Open & Send gesture to provide a secure manual fallback.
-  // Neither prompts nor clipboard data enter URLs, BroadcastChannel or storage.
-  function copyForAndroid(text) {
-    if(!/android/i.test(navigator.userAgent))return;
-    const field=document.createElement('textarea');
-    field.value=text;field.setAttribute('readonly','');
-    field.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
-    const oldFocus=document.activeElement;
-    document.body.appendChild(field);
-    let copied=false;
-    try{field.focus();field.select();copied=document.execCommand('copy');}
-    catch{}
-    field.remove();
-    try{oldFocus?.focus?.({preventScroll:true});}catch{}
-    if(!copied && navigator.clipboard?.writeText){
-      // Start under the same user gesture; do not await before window.open.
-      void navigator.clipboard.writeText(text).catch(()=>{});
-    }
-  }
+  // Android clipboard recovery must happen INSIDE the active modal dialog:
+  // its other descendants are inert. Never claim copying succeeded without
+  // a successful browser write, and never rely on a background clipboard write.
   function openDialog(text) {
     return new Promise((resolve,reject)=>{
       const dialog=document.createElement('dialog');
       dialog.setAttribute('aria-label','Open ENDY Image Studio');
       dialog.style.cssText='max-width:min(440px,90vw);border:1px solid #6f8198;border-radius:12px;background:#1a2535;color:#f5f7fb;padding:20px;box-shadow:0 12px 50px #0008';
       const title=document.createElement('h3');title.textContent='Send Vision prompt to ENDY Image Studio?';
+      const android=/android/i.test(navigator.userAgent);
       const explanation=document.createElement('p');
-      explanation.textContent=/android/i.test(navigator.userAgent)
-        ? 'Open Image and try sending automatically. Android may pause Vision; the prompt will also be copied to the clipboard for a manual Paste in Image if needed.'
+      explanation.textContent=android
+        ? 'Android may pause Vision in the background. Copy the current prompt first, then open Image. The automatic Bridge will still be attempted.'
         : 'Open Image in a separate tab and automatically add the current Vision prompt once connected?';
-      const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:12px';
+      const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap';
       const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
-      const accept=document.createElement('button');accept.type='button';accept.textContent='Open & Send';
-      actions.append(cancel,accept);dialog.append(title,explanation,actions);document.body.append(dialog);
+      const accept=document.createElement('button');accept.type='button';accept.textContent=android?'Open Image':'Open & Send';
+      accept.disabled=android;
+      if(android){
+        // Keep the text selectable inside the modal, never in an inert sibling.
+        const area=document.createElement('textarea');
+        area.value=text;area.readOnly=true;area.setAttribute('aria-label','Vision prompt for Android copy');
+        area.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:110px;max-height:160px;margin:10px 0;resize:vertical;font:13px/1.5 monospace;background:#0e1723;color:#f5f7fb;border:1px solid #6f8198;border-radius:6px;padding:8px';
+        const copy=document.createElement('button');copy.type='button';copy.textContent='Copy prompt';copy.style.cssText='margin-right:auto';
+        const copyStatus=document.createElement('p');copyStatus.setAttribute('role','status');
+        copyStatus.style.cssText='font-size:12px;line-height:1.45;margin:8px 0';
+        copyStatus.textContent='Copy is required for a reliable Android backup before opening Image.';
+        const manual=document.createElement('label');manual.style.cssText='display:flex;gap:8px;align-items:center;font-size:12px';
+        const manualCheck=document.createElement('input');manualCheck.type='checkbox';
+        manual.append(manualCheck,document.createTextNode('I copied the text manually'));
+        manual.hidden=true;
+        manualCheck.onchange=()=>{accept.disabled=!manualCheck.checked;};
+        copy.onclick=async()=>{
+          if(copy.disabled)return;
+          copy.disabled=true;
+          let copied=false;
+          // Synchronous fallback runs within THIS explicit user gesture.
+          try{area.focus({preventScroll:true});area.select();copied=document.execCommand('copy')===true;}catch{}
+          if(!copied && navigator.clipboard?.writeText){
+            try{await navigator.clipboard.writeText(text);copied=true;}catch{}
+          }
+          if(!dialog.open)return;
+          if(copied){
+            accept.disabled=false;manual.hidden=true;
+            copyStatus.textContent='Copy reported successful. Tap Open Image. If transfer stalls, paste into the Android fallback panel.';
+          }else{
+            manual.hidden=false;
+            copyStatus.textContent='Copy was blocked by the browser. Long-press the prompt above, choose Select all and Copy, then tick the checkbox.';
+            try{area.focus({preventScroll:true});area.select();}catch{}
+          }
+          copy.disabled=false;
+        };
+        actions.append(copy);
+        dialog.append(title,explanation,area,copyStatus,manual);
+      }else dialog.append(title,explanation);
+      actions.append(cancel,accept);dialog.append(actions);document.body.append(dialog);
       let decided=false;
       function close(){if(dialog.open)dialog.close();dialog.remove();}
       function cancelTransfer(){if(decided)return;decided=true;close();resolve({status:'cancelled'});}
@@ -164,7 +186,6 @@ if (btn && note && !window.visionSendToImage &&
       accept.onclick=()=>{
         if(decided)return;
         // Preserve the user activation: no await before window.open.
-        copyForAndroid(text);
         const id=crypto.randomUUID();
         const url=new URL(IMAGE_ORIGIN+'/endy-image');
         url.searchParams.set('endyTabsLaunch',id);
