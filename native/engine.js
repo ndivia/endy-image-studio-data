@@ -391,6 +391,7 @@ $('sendToImage').onclick=async()=>{
   try{
     const result=await window.visionSendToImage(text);
     if(result?.status==='cancelled'){$('sendStatus').textContent='Transfer cancelled. Output kept in Vision.';return;}
+    if(result?.status==='launched'){$('sendStatus').textContent='Image opened · transfer unconfirmed. On Android use Paste Vision in Image if needed.';return;}
     if(result?.status!=='applied')throw Error('Image did not confirm receipt.');
     $('sendStatus').textContent='Sent to Image · Free Prompt updated.';
   }catch(e){$('sendStatus').textContent='Send failed: '+String(e.message||e)+'. Output kept in Vision.';}

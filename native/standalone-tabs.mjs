@@ -176,7 +176,21 @@ if (btn && note && !window.visionSendToImage &&
         decided=true;close();
         clearConnection();
         tab=opened;launchId=id;phase='opening';
-        pending={payload:{text},resolve,reject};
+        if(/android/i.test(navigator.userAgent)){
+          // Android background tabs may not complete the cross-tab handshake.
+          // Keep the handshake and its one attempt alive, but return control
+          // to Vision's button instead of leaving it permanently "Sending".
+          pending={
+            payload:{text},
+            resolve:outcome=>feedback(outcome.status==='applied'
+              ? 'Confirmed: Vision prompt applied in Image.'
+              : 'Image opened, but the transfer was not applied. Use the Android fallback.'),
+            reject:()=>feedback('No confirmed transfer. Use the Android Paste Vision fallback in Image.')
+          };
+          resolve({status:'launched'});
+        } else {
+          pending={payload:{text},resolve,reject};
+        }
         feedback(/android/i.test(navigator.userAgent)
           ? 'Android: Image opened. If transfer does not start, return briefly to Vision.'
           : 'Image opened. Waiting for the Bridge handshake…');
