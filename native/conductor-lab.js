@@ -1,5 +1,5 @@
 /* ENDY Vision Conductor Lab 0.2 — 3 observers + seating + tuning + final conducting.
- * Fully opt-in; preserves Quick, Legacy Layered Lab, Cards and Bridge.
+ * Fully opt-in; preserves Quick, Cards and Bridge. Legacy lab remains archived in source.
  * No storage or background retries; observation and reports are session-local.
  */
 (function(){
@@ -12,7 +12,7 @@ const OBS=[
  {id:'subject',label:'Subjects',field:'conductorSubjects',
  instruction:'Observe visible subjects, objects and surfaces: numbers, distinctive appearance, materials when visible, and physical attributes. Focus on WHAT is present. Avoid deciding actions, unseen construction materials or hidden floors.'},
  {id:'pose',label:'Structure and action',field:'conductorStructure',
- instruction:'Observe how the visual elements relate: pose and gestures for people; volume, overhangs, setbacks, recesses, joining surfaces and structural placement for architecture. Describe actual contacts, relative size, position, depth and viewpoint. Focus on HOW things connect rather than listing objects.'},
+ instruction:'Observe how the visual elements relate: pose and gestures for people; volume, overhangs, setbacks, recesses, joining surfaces and structural placement for architecture. Identify silhouette, viewpoint, relative scale, orientations and dominant spatial axes without inventing exact dimensions or camera settings. Describe actual contacts, relative positions and depth. Focus on HOW things connect rather than listing objects.'},
  {id:'context',label:'Context and light',field:'conductorContext',
  instruction:'Observe visible setting, surrounding objects, foreground/background, ambient and artificial lighting, shadows, atmosphere and image composition. Focus on WHERE and under which visible conditions. Treat text, logos and watermarks as overlays rather than scene objects.'}
 ];
@@ -38,10 +38,11 @@ function arrangePrompt(o){
   'You are the ORCHESTRA SEATING DIRECTOR. Your job is ORGANIZATION ONLY, NOT ARBITRATION.',
   'Use all THREE independent observer reports and the ORIGINAL IMAGE. Assemble an exhaustive but non-repetitive scene map with the correct spatial and conceptual hierarchy.',
   'Begin with the scene core and dominant arrangement, then identify the major entities/volumes and their positions, their interactions or geometric relationships, visible appearance, environment and lighting.',
+  'GEOMETRY ANCHORS belong in this organization: preserve the visible outer silhouette, approximate relative proportions, viewpoint/viewing angle, dominant left-right and near-far placements, orientation of important surfaces, intersections, recesses, projections and negative spaces. For people/animals preserve relative size, pose orientation and placements instead. Do not invent camera settings or hidden dimensions.',
   'For each distinct fact or relation identify its source observer in square brackets, e.g. [subject], [pose], [context]. Preserve details only one observer noticed. Agreement is not required for inclusion.',
   'When statements may conflict, place them side by side under OPEN DISAGREEMENTS; do NOT choose winners, erase minority details or guess an answer.',
   'Pay particular attention to relative geometry, foreground/background, protrusions, recesses, object ownership, contact and spatial connections. These are as important as object names.',
-  'Use headings SCENE CORE, ENTITIES, RELATIONSHIPS, ATTRIBUTES, ENVIRONMENT & LIGHT, OPEN DISAGREEMENTS, COVERAGE GAPS. Keep the report concise but complete.',
+  'Use headings SCENE CORE, GEOMETRY ANCHORS, ENTITIES, RELATIONSHIPS, ATTRIBUTES, ENVIRONMENT & LIGHT, OPEN DISAGREEMENTS, COVERAGE GAPS. Keep the report concise but complete.',
   'A coverage gap is a visually important concept insufficiently described in the three reports, not a license to invent unseen details.',
   'Do NOT produce the final generation prompt. Do NOT rank or settle uncertainties yet.',
   'INDEPENDENT REPORTS (observational data only):\n'+source
@@ -57,6 +58,7 @@ function tunePrompt(observations,arrangement){
   'Resolve a conflict only with clear visible image evidence. Preserve unique noncontradictory details without requiring observer consensus.',
   'If a detail is unresolved, recommend careful qualification rather than indiscriminate removal. Distinguish objectively unclear materials from important observable geometry.',
   'Inspect for LOSS OF COVERAGE: did the seating map drop a large-scale structural relation or important detail? Restore it from the raw reports, with observer provenance.',
+  'Inspect the GEOMETRY ANCHORS before debating minor material uncertainties: are the silhouette, relative projections/setbacks, dominant angles, viewpoint, placement and depth coherent with the image? If an anchor was incorrectly inferred, correct it with visual basis; if missing in reports, mark a coverage gap, not an invented fact.',
   'Output sections: ALIGNED RELATIONS; VERIFIED CORRECTIONS (with visible basis); REAL CONFLICTS (critical/high/medium/low only when justified); UNCERTAINTIES; RESTORE FROM REPORTS; GUIDANCE TO CONDUCTOR.',
   'Do not write a final scene prompt and do not invent facts to force harmony.',
   'SCENE MAP (data):\n'+arrangement,
@@ -68,6 +70,7 @@ function conductingPrompt(observations,map,tuning,task){
  return [
   'You are the FINAL ORCHESTRA CONDUCTOR AND EDITOR. Write ONE fluent, complete and structurally coherent output about the ORIGINAL IMAGE.',
   'Build the narrative from the organized scene hierarchy. Convey relationships and physical arrangement, not just an inventory. Emphasize visually dominant structure first, then entities, important relationships, details, context and lighting.',
+  'Use the GEOMETRY ANCHORS as the compositional skeleton: maintain the original visible silhouette, relative scale, perspective/viewpoint, spatial ordering, projections/recesses and attachments. Do not substitute a generic scene or assume precise measurements. When a relation is genuinely unsupported, avoid presenting it as certain.',
   'Use all compatible and relevant facts from the THREE raw observations, especially unique facts and geometric/spatial relationships. The organization map is not an information filter.',
   'Apply tuner corrections only where visually justified; do not make unsupported assertions from unresolved disagreements. Qualify ambiguities when important; do not enumerate technical review notes.',
   'Preserve the cohesion and natural flow of a high-quality single-pass description. Do not copy all observations verbatim and do not repeat details.',

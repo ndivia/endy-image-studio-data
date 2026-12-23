@@ -54,7 +54,6 @@ function refresh(){
   for(const id of ['file','fileAny','browseFiles','browsePhotos'])$(id).disabled=busy;
   $('analyze').textContent=busy&&!regionBusy&&!refineBusy?'Analyzing…':loading?'Loading image…':'Analyze image';
   refreshRegion();
-  window.ENDY_VISION_LAYERED_REFRESH?.();
   window.ENDY_VISION_CONDUCTOR_REFRESH?.();
 }
 // Read selected bytes into browser-owned memory. No recompression or resizing.
