@@ -54,6 +54,7 @@ function refresh(){
   for(const id of ['file','fileAny','browseFiles','browsePhotos'])$(id).disabled=busy;
   $('analyze').textContent=busy&&!regionBusy&&!refineBusy?'Analyzing…':loading?'Loading image…':'Analyze image';
   refreshRegion();
+  window.ENDY_VISION_LAYERED_REFRESH?.();
 }
 // Read selected bytes into browser-owned memory. No recompression or resizing.
 const IMAGE_LIMIT=10*1024*1024;
@@ -405,3 +406,32 @@ $('copy').onclick=async()=>{
   catch{$('out').focus();$('out').select();status('Text selected. Press Ctrl+C to copy.');}
 };
 refresh();
+
+
+// Optional Layered Lab bridge — separate from Quick, Selective Vision, Cards
+// and standalone Send to Image. This exposes only a narrow in-page API.
+window.ENDY_VISION_LAYERED_HOST=Object.freeze({
+  ready(){
+    return !!image&&!loading&&!busy&&window.visionConfigReady&&typeof window.visionNativeAI==='function';
+  },
+  selection(){return imageSelection;},
+  begin(){
+    if(!this.ready())throw Error('IMAGE_NOT_READY');
+    const built=window.buildVisionInstruction();
+    if(!built?.instruction?.trim()||built.instruction.length>10000)throw Error('INVALID_OUTPUT_TASK');
+    busy=true;refresh();
+    return {source:image,selection:imageSelection,built};
+  },
+  sameImage(snapshot){return !!image&&snapshot?.source===image&&snapshot.selection===imageSelection;},
+  publish(snapshot,text){
+    if(!busy||!this.sameImage(snapshot)||typeof text!=='string'||!text.trim())throw Error('STALE_LAYERED_RESULT');
+    $('out').value=text;
+    window.visionOutput(text,snapshot.built.format);
+    resetRegion();
+    analyzedSelection=imageSelection;
+    globalFormat=snapshot.built.format;
+    globalRefinement=snapshot.built.refinement||null;
+    status('Layered Lab output applied. No image generation started.');
+  },
+  end(){busy=false;refresh();}
+});

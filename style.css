@@ -61,3 +61,12 @@
 
 /* Multi-cell selection: explicitly selected cells and the intervening rectangular area. */
 #selectionGrid button[data-included="true"]{background:rgba(139,185,245,.13);box-shadow:inset 0 0 0 2px var(--accent);border:1px dashed var(--accent)}
+
+
+/* Vision Layered Lab 0.1 — optional section, inherits existing palette. */
+.layered-lab{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:12px}
+.layered-lab>summary{font-size:15px;cursor:pointer}
+.layered-lab>button{margin-top:8px}
+.layered-lab #layeredResults{margin-top:12px}
+.layered-lab #layeredResults>details{border-top:1px solid var(--line);padding:10px 0}
+.layered-lab pre{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0;color:var(--text)}
