@@ -89,3 +89,12 @@
 @media(prefers-reduced-motion:reduce){.conductor-progress[data-phase="running"] #conductorProgressText::before{animation:none}}
 
 .conductor-lab #conductorTiming{white-space:pre-line}
+
+
+/* Vision 0.6.3 · independent audio completion controls. */
+.vision-sound-settings{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.vision-sound-settings label{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:550;min-height:36px}
+.vision-sound-settings input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);margin:0;flex-shrink:0}
+.vision-sound-settings button{margin:0;font-size:13px;padding:7px 10px}
+.vision-sound-settings span{flex-basis:100%}
+.vision-sound-settings span:empty{display:none}

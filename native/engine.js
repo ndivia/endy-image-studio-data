@@ -183,6 +183,7 @@ $('analyze').onclick=async()=>{
     $('out').value=text;window.visionOutput(text,built.format);
     resetRegion();analyzedSelection=imageSelection;globalFormat=built.format;globalRefinement=built.refinement||null;
     status('Analysis complete ('+((performance.now()-start)/1000).toFixed(1)+' s).');
+    window.visionCompletionSound?.();
   }catch(e){status('Analysis failed: '+String(e.message||e));}
   finally{clearTimeout(timer);busy=false;refresh();}
 };
@@ -324,6 +325,7 @@ $('analyzeSelection').onclick=async()=>{
     if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
     observation=selection;$('regionResult').value=text;$('regionResultWrap').hidden=false;
     regionStatus(scopeLabel(selection.regions)+' · '+selection.label+' analyzed ('+((performance.now()-start)/1000).toFixed(1)+' s). Global output unchanged.');
+    window.visionCompletionSound?.();
   }catch(e){regionStatus('Focus analysis failed: '+String(e.message||e));}
   finally{clearTimeout(timer);regionBusy=false;busy=false;refresh();}
 };
@@ -371,11 +373,12 @@ $('refineGlobal').onclick=async()=>{
     if(typeof text!=='string'||!text.trim())throw Error('Empty AI response.');
     if(globalFormat==='json'){try{JSON.parse(text);}catch{throw Error('Refinement did not return valid JSON.');}}
     if($('out').value!==base){refineStatus('Global output changed during refinement. Your edits were kept. Run refinement again.');return;}
-    if(text===base){refineStatus('No correction needed. Global output unchanged.');return;}
+    if(text===base){refineStatus('No correction needed. Global output unchanged.');window.visionCompletionSound?.();return;}
     undoRefinement={before:base,after:text,format:globalFormat};
     $('out').value=text;window.visionOutput(text,globalFormat);
     refineStatus('Refinement applied ('+((performance.now()-start)/1000).toFixed(1)+' s).');
     status('Refinement applied to global output.');
+    window.visionCompletionSound?.();
   }catch(e){refineStatus('Refinement failed: '+String(e.message||e));}
   finally{clearTimeout(timer);refineBusy=false;busy=false;refresh();}
 };

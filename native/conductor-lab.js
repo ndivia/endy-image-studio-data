@@ -158,6 +158,7 @@ button.onclick=async()=>{
   put('conductorFinal',final);
   setProgress(TOTAL_STAGES,'finished · final prompt applied','complete');
   tell('Conductor complete · '+secs(performance.now()-start)+' · 6 calls. Compare the previous and final outputs below.');
+  window.visionCompletionSound?.();
  }catch(e){
   // If the writer produced invalid output, do not claim 6/6 success.
   setProgress(Math.min(timings.length,5),'stopped · '+String(e?.message||e),'error');
