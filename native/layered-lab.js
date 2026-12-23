@@ -50,8 +50,12 @@ function parseArbiter(raw){
   return {claim:x.claim.slice(0,700),priority,state,decision:String(x.decision||'').slice(0,700),evidence:String(x.evidence||'').slice(0,600)};
  }).sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]);
  const uncertain=a.uncertain.map(x=>{
-  if(typeof x!=='string')throw Error('ARBITER_UNCERTAIN_INVALID');
-  return x.slice(0,700);
+  // Models sometimes encode an uncertainty as {"detail":"..."} despite
+  // explicit string-array instructions. Normalize without adding content.
+  const value=typeof x==='string'?x:
+    x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.detail==='string'?x.detail:null;
+  if(typeof value!=='string'||!value.trim())throw Error('ARBITER_UNCERTAIN_INVALID');
+  return value.trim().slice(0,700);
  });
  if(!supported.length&&!issues.length)throw Error('ARBITER_EMPTY');
  return {supported,issues,uncertain};
@@ -64,7 +68,7 @@ function arbitrationPrompt(observations){
  'Find omissions and conflicts. Rank issues: critical = subject count, anatomy ownership or central action; high = posture/contact/held object; medium = secondary setting or spatial relations; low = minor appearance.',
  'For every issue decide resolved, uncertain or excluded. Do NOT invent a solution. If visually undecidable, preserve uncertainty and exclude any unsupported claim from supported facts.',
  'Preserve relevant supported facts from subjects, pose and context, without merging incompatible descriptions.',
- 'Return ONLY compact valid JSON with exactly these top-level arrays:',
+ 'Return ONLY compact valid JSON with exactly these top-level arrays. The uncertain array MUST contain plain strings, never objects such as {"detail":"..."}. Do not use Markdown fences:',
  '{"supported":[{"claim":"visually supported fact","evidence":"short visual reason"}],"issues":[{"claim":"conflict or omission","priority":"critical|high|medium|low","state":"resolved|uncertain|excluded","decision":"supportable conclusion or limitation","evidence":"visible basis"}],"uncertain":["detail that cannot be confirmed"]}',
  'Maximum 18 supported facts, 12 issues and 12 uncertainties. No Markdown and no made-up percentages.',
  reports
