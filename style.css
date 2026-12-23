@@ -70,3 +70,22 @@
 .conductor-lab #conductorResults{margin-top:12px}
 .conductor-lab #conductorResults>details{border-top:1px solid var(--line);padding:10px 0}
 .conductor-lab pre{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0;color:var(--text)}
+
+
+/* Conductor 0.6.2 — deterministic stage progress; animation only means active. */
+.conductor-progress{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.conductor-progress label{font-size:13px;font-weight:650;margin:0 0 6px}
+.conductor-progress progress{display:block;width:100%;height:16px;border:0;border-radius:8px;overflow:hidden;accent-color:var(--accent);background:var(--field)}
+.conductor-progress progress::-webkit-progress-bar{background:var(--field);border-radius:8px}
+.conductor-progress progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+.conductor-progress progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
+.conductor-progress p{margin:6px 0 0}
+.conductor-progress[data-phase="running"] #conductorProgressText::before{content:"";display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%;margin-right:8px;vertical-align:middle;animation:conductor-pulse 1.4s ease-in-out infinite}
+.conductor-progress[data-phase="complete"] progress::-webkit-progress-value{background:#80c8a9}
+.conductor-progress[data-phase="complete"] progress::-moz-progress-bar{background:#80c8a9}
+.conductor-progress[data-phase="error"] progress::-webkit-progress-value{background:#d7ad6e}
+.conductor-progress[data-phase="error"] progress::-moz-progress-bar{background:#d7ad6e}
+@keyframes conductor-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.conductor-progress[data-phase="running"] #conductorProgressText::before{animation:none}}
+
+.conductor-lab #conductorTiming{white-space:pre-line}

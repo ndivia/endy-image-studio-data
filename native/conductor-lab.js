@@ -7,7 +7,8 @@
 const el=id=>document.getElementById(id);
 const host=window.ENDY_VISION_LAYERED_HOST;
 const button=el('conductorRun'),status=el('conductorStatus'),results=el('conductorResults');
-if(!button||!status||!results||!host)return;
+const progressWrap=el('conductorProgressWrap'),progress=el('conductorProgress'),progressText=el('conductorProgressText');
+if(!button||!status||!results||!host||!progressWrap||!progress||!progressText)return;
 const OBS=[
  {id:'subject',label:'Subjects',field:'conductorSubjects',
  instruction:'Observe visible subjects, objects and surfaces: numbers, distinctive appearance, materials when visible, and physical attributes. Focus on WHAT is present. Avoid deciding actions, unseen construction materials or hidden floors.'},
@@ -20,6 +21,15 @@ let running=false,seenSource=host.selection(),serial=0;
 const put=(id,t)=>{const x=el(id);if(x)x.textContent=t;};
 const tell=t=>{status.textContent=t;};
 const secs=ms=>(ms/1000).toFixed(1)+' s';
+const TOTAL_STAGES=6;
+// This bar measures *completed stages*, not an ETA or percentage of elapsed time.
+function setProgress(completed,detail,phase='running'){
+ const n=Math.max(0,Math.min(TOTAL_STAGES,completed));
+ progress.value=n;progress.max=TOTAL_STAGES;
+ progressWrap.hidden=false;
+ progressWrap.dataset.phase=phase;
+ progressText.textContent=n+' of '+TOTAL_STAGES+' stages completed · '+detail;
+}
 const update=()=>{button.disabled=running||!host.ready();};
 const check=(snapshot,n)=>{if(serial!==n||!host.sameImage(snapshot))throw Error('SOURCE_CHANGED');};
 function observerPrompt(kind){
@@ -89,6 +99,8 @@ function resetIfNewSource(){
  seenSource=n;
  if(running)return;
  results.hidden=true;
+ progressWrap.hidden=true;
+ progress.value=0;progressWrap.dataset.phase='idle';progressText.textContent='';
  for(const field of ['conductorSubjects','conductorStructure','conductorContext','conductorArrangement','conductorTuning','conductorTiming','conductorBaseline','conductorFinal'])put(field,'');
  tell('Conductor Lab ready · 6 sequential AI readings.');
 }
@@ -99,21 +111,29 @@ button.onclick=async()=>{
  try{snapshot=host.begin();}catch(e){tell('Could not start: '+String(e?.message||e));return;}
  running=true;update();const id=++serial;
  results.hidden=false;
+ setProgress(0,'starting · Subjects (stage 1/6)');
  for(const field of ['conductorSubjects','conductorStructure','conductorContext','conductorArrangement','conductorTuning','conductorTiming','conductorFinal'])put(field,'');
  put('conductorBaseline',snapshot.baseline||'(No previous output.)');
  const observations={},timings=[],start=performance.now();
  async function step(label,instruction){
   check(snapshot,id);
   if(instruction.length>48000)throw Error('CONTEXT_TOO_LONG at '+label+'; shorten the source reports.');
+  const stage=timings.length+1;
   tell('Conductor Lab · '+label+'…');
+  setProgress(Math.min(timings.length,5),'working on '+label+' (stage '+stage+'/6)');
   const begin=performance.now();
-  const slow=setTimeout(()=>tell(label+' is taking longer than usual. No automatic retry.'),60000);
+  const slow=setTimeout(()=>{
+   tell(label+' is taking longer than usual. No automatic retry.');
+   setProgress(Math.min(timings.length,5),'still working on '+label+' (stage '+stage+'/6)');
+  },60000);
   try{
    const output=await window.visionNativeAI(instruction,snapshot.source);
    check(snapshot,id);
    if(typeof output!=='string'||!output.trim())throw Error('EMPTY_RESPONSE at '+label);
    timings.push(label+': '+secs(performance.now()-begin));
-   put('conductorTiming',timings.join(' · '));
+   put('conductorTiming',timings.join('\n'));
+   // The sixth stage is not complete until format validation and publication.
+   if(stage<TOTAL_STAGES)setProgress(timings.length,label+' completed');
    return output.trim();
   }finally{clearTimeout(slow);}
  }
@@ -136,8 +156,11 @@ button.onclick=async()=>{
   check(snapshot,id);
   host.publish(snapshot,final);
   put('conductorFinal',final);
+  setProgress(TOTAL_STAGES,'finished · final prompt applied','complete');
   tell('Conductor complete · '+secs(performance.now()-start)+' · 6 calls. Compare the previous and final outputs below.');
  }catch(e){
+  // If the writer produced invalid output, do not claim 6/6 success.
+  setProgress(Math.min(timings.length,5),'stopped · '+String(e?.message||e),'error');
   tell('Conductor stopped: '+String(e?.message||e)+'. Original prompt preserved; completed reports remain visible.');
  }finally{running=false;host.end();update();}
 };
