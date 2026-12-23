@@ -55,6 +55,7 @@ function refresh(){
   $('analyze').textContent=busy&&!regionBusy&&!refineBusy?'Analyzing…':loading?'Loading image…':'Analyze image';
   refreshRegion();
   window.ENDY_VISION_LAYERED_REFRESH?.();
+  window.ENDY_VISION_CONDUCTOR_REFRESH?.();
 }
 // Read selected bytes into browser-owned memory. No recompression or resizing.
 const IMAGE_LIMIT=10*1024*1024;
@@ -420,7 +421,7 @@ window.ENDY_VISION_LAYERED_HOST=Object.freeze({
     const built=window.buildVisionInstruction();
     if(!built?.instruction?.trim()||built.instruction.length>10000)throw Error('INVALID_OUTPUT_TASK');
     busy=true;refresh();
-    return {source:image,selection:imageSelection,built};
+    return {source:image,selection:imageSelection,built,baseline:$('out').value};
   },
   sameImage(snapshot){return !!image&&snapshot?.source===image&&snapshot.selection===imageSelection;},
   publish(snapshot,text){

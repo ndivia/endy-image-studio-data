@@ -70,3 +70,12 @@
 .layered-lab #layeredResults{margin-top:12px}
 .layered-lab #layeredResults>details{border-top:1px solid var(--line);padding:10px 0}
 .layered-lab pre{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0;color:var(--text)}
+
+
+/* Conductor Lab 0.2 — separately toggleable, no change to Quick or Layered 0.1. */
+.conductor-lab{border:1px solid var(--accent);border-radius:8px;margin:12px 0;padding:12px;background:rgba(139,185,245,.045)}
+.conductor-lab>summary{font-size:15px;cursor:pointer}
+.conductor-lab>button{margin-top:8px}
+.conductor-lab #conductorResults{margin-top:12px}
+.conductor-lab #conductorResults>details{border-top:1px solid var(--line);padding:10px 0}
+.conductor-lab pre{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;margin:8px 0;color:var(--text)}

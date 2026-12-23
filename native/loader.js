@@ -8,15 +8,16 @@
     const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=052',base).href;
     const cssReady=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('Cannot load stylesheet.'));});
     document.head.appendChild(css);
-    const response=await fetch(new URL('native/interface.html?v=052',base),{cache:'no-cache'});
+    const response=await fetch(new URL('native/interface.html?v=060',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Cannot load interface: HTTP '+response.status);
     const markup=await response.text();
     await cssReady;
     target.innerHTML=markup;
     const script=path=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path,base).href;s.onload=resolve;s.onerror=()=>reject(Error('Cannot load '+path));document.head.appendChild(s);});
-    await script('native/engine.js?v=052');
+    await script('native/engine.js?v=060');
     await script('app.js?v=042');
     await script('native/layered-lab.js?v=052');
+    await script('native/conductor-lab.js?v=060');
     // Image's embedded popup defines visionSendToImage itself. Only standalone
     // Vision loads the independent-tab adapter, preserving the existing popup.
     if(typeof window.visionSendToImage!=='function'){
