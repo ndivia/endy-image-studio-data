@@ -79,7 +79,7 @@ window.buildVisionInstruction=()=>{
 };
 window.visionOutput=(value,format,markPreset=true)=>{
   const has=!!value.trim();
-  if(markPreset)window.visionOutputPreset=has?field('preset').value:null;
+  if(markPreset||!has)window.visionOutputPreset=has?field('preset').value:null;
   window.visionRefreshSendControls?.();
   field('copy').disabled=!has;
   field('clear').disabled=!has;
