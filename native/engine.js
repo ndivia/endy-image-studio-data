@@ -394,25 +394,33 @@ const VISION_SEND_PRESETS=Object.freeze({scene:'scene',character:'character',sty
 const VISION_SEND_BUTTONS=Object.freeze({prompt:'sendToImage',scene:'sendScene',character:'sendCharacter',style:'sendStyle'});
 function currentVisionSendRoute(){
   const chosen=$('preset')?.value||'prompt';
-  const published=window.visionOutputPreset;
-  return chosen===published?(VISION_SEND_PRESETS[chosen]||'prompt'):'prompt';
+  return VISION_SEND_PRESETS[chosen]||'prompt';
 }
 function refreshSendRoutes(){
   const active=currentVisionSendRoute();
-  const canSend=!busy&&!loading&&!sendBusy&&!!$('out').value.trim()&&typeof window.visionSendToImage==='function';
+  const provenance=window.visionOutputPreset;
+  const sourceReady=analyzedSelection===imageSelection;
+  const matched=active==='prompt'||(provenance===$('preset').value&&sourceReady);
+  const canSend=!busy&&!loading&&!sendBusy&&matched&&!!$('out').value.trim()&&typeof window.visionSendToImage==='function';
   for(const [route,id] of Object.entries(VISION_SEND_BUTTONS)){
     const b=$(id);
     b.hidden=route!==active;
     b.disabled=route!==active||!canSend;
     const label='Send to Image '+(route==='prompt'?'Prompt':route==='scene'?'Scene':route==='character'?'Character':'Style');
     b.textContent=sendBusy&&route===active?'Sending…':label;
-    b.title=route==='prompt'?'Send generic output to the Free Prompt editor':'Only '+route+' descriptions may enter this Image channel.';
+    b.title=route==='prompt'?'Send generic output to the Free Prompt editor':
+      matched?'Send '+route+' description to its Image semiprompt':
+      'Run Quick or Precise with the selected '+route+' preset before sending.';
   }
 }
 window.visionRefreshSendControls=refreshSendRoutes;
 
 async function sendVisionToImage(route){
   if(route!==currentVisionSendRoute())return;
+  if(route!=='prompt'&&(window.visionOutputPreset!==$('preset').value||analyzedSelection!==imageSelection)){
+    $('sendStatus').textContent='Generate a '+route+' description with this preset before sending.';
+    return;
+  }
   if(busy||loading||sendBusy||!$('out').value.trim()||typeof window.visionSendToImage!=='function')return;
   // Old embedded Image popup adapters cannot route; never silently send a
   // specialist result to Free Prompt on an unsupported embedded receiver.
