@@ -127,4 +127,4 @@ async function loadConfig(){
   field('advancedList').replaceChildren(...nodes);
   syncPreset();window.visionConfigReady=true;field('configStatus').textContent='';refresh();
 }
-loadConfig().catch(e=>{field('configStatus').textContent='Errore caricamento configurazioni: '+e.message;refresh();});
+loadConfig().catch(e=>{field('configStatus').textContent='Configuration error: '+e.message;const panel=field('visionSettings');if(panel)panel.open=true;refresh();});

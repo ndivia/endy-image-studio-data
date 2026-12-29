@@ -98,3 +98,48 @@
 .vision-sound-settings button{margin:0;font-size:13px;padding:7px 10px}
 .vision-sound-settings span{flex-basis:100%}
 .vision-sound-settings span:empty{display:none}
+
+
+/* Vision 0.7.0 · compact three-mode workspace and freehand focus brush. */
+#selectionGrid,#legacyRegionShell{display:none!important}
+#drop.drop-compact{padding:10px 12px}
+.drop-compact .vision-upload-actions{justify-content:center}
+.drop-compact>p{margin:4px 0}
+#imageStatus:empty,#status:empty,#conductorStatus:empty,#brushStatus:empty{display:none}
+.vision-main-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.vision-main-actions button{margin:0;min-width:0;min-height:48px;font-weight:700}
+.vision-main-actions .vision-mode-quick{background:#38465d;color:var(--text)}
+.vision-main-actions .vision-mode-precise{background:var(--accent);color:#101827}
+.vision-main-actions .vision-mode-custom{background:#4b6b78;color:#f5fbff}
+#previewFrame{width:max-content;max-width:100%;margin:12px auto;overflow:hidden}
+#previewFrame #preview{max-height:min(62vh,600px);max-width:100%;display:block}
+#previewFrame #brushOverlay{position:absolute;left:0;top:0;display:block;max-width:none;pointer-events:none;touch-action:auto;border-radius:4px}
+#previewFrame #brushOverlay.brush-active{pointer-events:auto;touch-action:none;cursor:crosshair}
+.vision-brush-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.vision-brush-tools button{margin:0;min-height:40px;padding:8px 12px}
+.vision-brush-tools #brushToggle[aria-pressed="true"]{background:var(--accent);color:#101827}
+.vision-brush-tools label{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;white-space:nowrap}
+.vision-brush-tools .vision-brush-size{flex:1;min-width:128px}
+.vision-brush-size input[type=range]{width:100%;min-width:70px;margin:0;accent-color:var(--accent);padding:0}
+.vision-brush-size output{min-width:35px;font-variant-numeric:tabular-nums}
+.vision-brush-tools .vision-brush-focus{flex:1;min-width:170px}
+.vision-brush-focus select{font-size:13px;min-width:0;margin:0;padding:7px;max-width:240px}
+.vision-settings{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:12px 0}
+.vision-settings>summary{font-size:14px}
+.vision-settings-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.vision-settings-grid label{font-size:12px;min-width:0;margin:8px 0}
+.vision-settings-grid select{font-size:13px;padding:7px;min-width:0}
+.vision-settings textarea{font-size:13px}
+.vision-settings>details{margin-top:8px}
+.conductor-lab{border-color:var(--line);background:transparent}
+@media(max-width:600px){
+.vision-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vision-main-actions{gap:5px}
+.vision-main-actions button{padding:10px 7px;font-size:14px}
+.vision-brush-tools .vision-brush-focus{flex-basis:100%}
+.vision-brush-focus select{max-width:none;flex:1}
+}
+
+
+/* Keep notification controls small inside the advanced settings. */
+.vision-settings .vision-sound-settings{border:0;border-top:1px solid var(--line);border-radius:0;margin:10px 0 0;padding:10px 0 0}
