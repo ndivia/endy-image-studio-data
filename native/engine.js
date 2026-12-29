@@ -50,6 +50,7 @@ const FOCUS_MODES={
 function log(message){$('log').textContent+=new Date().toLocaleTimeString()+' '+message+'\n';}
 function status(message){$('status').textContent=message;log(message);}
 function refresh(){
+  $('drop').classList.toggle('is-loaded',!!image&&!$('previewFrame').hidden);
   $('analyze').disabled=!image||busy||loading||!window.visionConfigReady||typeof window.visionNativeAI!=='function';
   for(const id of ['file','fileAny','browseFiles','browsePhotos'])$(id).disabled=busy;
   $('analyze').textContent=busy&&!regionBusy&&!refineBusy?'Working…':loading?'Loading…':'Quick';

@@ -165,3 +165,59 @@
 .focused-result-panel button{margin:8px 0 0}
 .focused-result-panel>p{margin-top:5px}
 @media(min-width:880px) and (max-width:1080px){.vision-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Vision v0.7.2: stable image workspace left, analysis console right. */
+#vision-source{display:flex;flex-direction:column;min-width:0}
+#vision-source #drop.vision-image-drop{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+ min-height:340px;padding:18px 14px;gap:12px;
+ border:1.5px dashed var(--line);border-radius:10px;
+ background:var(--field);transition:border-color .15s ease,background .15s ease
+}
+#vision-source #drop.vision-image-drop.drag{
+ border-color:var(--accent);background:#263b53
+}
+.vision-drop-placeholder{
+ display:flex;flex:1;align-items:center;justify-content:center;
+ flex-direction:column;gap:7px;min-height:220px;color:var(--muted)
+}
+.vision-drop-placeholder strong{font-size:18px;color:var(--text);font-weight:650}
+.vision-drop-placeholder span{font-size:13px}
+.vision-drop-symbol{
+ display:grid;place-items:center;width:52px;height:52px;
+ border:1px solid var(--line);border-radius:12px;
+ font-size:32px;line-height:1;color:var(--accent);margin-bottom:5px
+}
+#vision-source #drop.vision-image-drop.is-loaded .vision-drop-placeholder{display:none}
+#vision-source #drop.vision-image-drop .vision-upload-actions{
+ justify-content:center;flex-shrink:0;margin-top:auto
+}
+#vision-source #drop.vision-image-drop .vision-upload-actions button{
+ min-height:42px;margin:0
+}
+#vision-source #drop.vision-image-drop>p{
+ font-size:12px;text-align:center;margin:0;flex-shrink:0
+}
+#vision-source #previewFrame{
+ flex:0 1 auto;align-self:center;max-width:100%;
+ width:max-content;margin:6px auto 10px
+}
+#vision-source #previewFrame #preview{
+ display:block;width:auto;height:auto;max-width:100%;max-height:min(62vh,700px);
+ margin:0 auto;object-fit:contain
+}
+#vision-output>.vision-main-actions{margin-top:0;margin-bottom:8px}
+#vision-output>.vision-brush-tools{margin:12px 0 6px}
+#vision-output>.focused-result-panel{margin-bottom:14px}
+#vision-output>h2{margin-top:15px}
+#vision-output>#visionSettings{margin-top:12px}
+@media(min-width:880px){
+ #vision-source #drop.vision-image-drop{min-height:min(72vh,770px)}
+ #vision-source #previewFrame #preview{max-height:min(64vh,715px)}
+ #vision-output{align-self:start}
+}
+@media(max-width:879px){
+ #vision-source #drop.vision-image-drop{min-height:315px}
+ #vision-source #previewFrame #preview{max-height:min(55vh,580px)}
+}
