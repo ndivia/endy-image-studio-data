@@ -226,3 +226,17 @@
 /* Only the single route compatible with the selected output preset is shown. */
 .vision-send-actions>button[hidden]{display:none!important}
 .vision-send-actions>button[id^="send"]{background:var(--accent);color:#101827}
+
+
+/* Vision v0.7.6 — action controls below Generated output and its send actions. */
+#vision-output>h2{margin-top:0}
+#vision-output>.vision-main-actions{
+ margin-top:12px;
+ margin-bottom:8px;
+ padding-top:12px;
+ border-top:1px solid var(--line)
+}
+#vision-output>.vision-brush-tools{margin:8px 0 5px}
+#vision-output>.focused-result-panel{margin-bottom:12px}
+#vision-output #sendStatus:empty{display:none}
+#visionTechnicalLog{display:none!important}
