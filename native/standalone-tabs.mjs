@@ -82,8 +82,11 @@ if (btn && note && !window.visionSendToImage &&
     try {
       const answer=await session.sendContribution('text.apply', payload);
       if (answer.status === 'applied') {
+        // Bridge 1.0 intentionally reduces a successful handler response to
+        // {status:'applied'}, discarding the handler's destination property.
+        // The route was already validated against Image's advertised routes,
+        // and the requested profile travelled in the validated text.apply payload.
         phase='ready';
-        if(payload.profile!=='prompt'&&answer.destination!==payload.profile)throw Error('ROUTE_ACK_MISMATCH');
         return answer;
       }
       if (answer.status === 'cancelled') {phase='ready';return answer;}

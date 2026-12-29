@@ -438,8 +438,13 @@ async function sendVisionToImage(route){
     const result=await window.visionSendToImage(text,route);
     if(result?.status==='cancelled'){$('sendStatus').textContent='Transfer cancelled; no text was applied.';return;}
     if(result?.status==='launched'){$('sendStatus').textContent='Image opened · destination '+route+'. If transfer stalls, paste into the matching field in Image.';return;}
-    if(result?.status!=='applied'||(route!=='prompt'&&result.destination!==route))throw Error('Image did not confirm the intended '+route+' destination.');
-    $('sendStatus').textContent='Confirmed: Image '+route+' updated. Other fields retained.';
+    if(result?.status!=='applied')throw Error('Image did not confirm the transfer.');
+    // Direct embedded adapters can echo a destination; Bridge 1.0 cannot.
+    // Reject a concrete mismatch, but accept its canonical status-only reply.
+    if(route!=='prompt'&&typeof result.destination==='string'&&result.destination!==route)throw Error('Image returned a different destination: '+result.destination);
+    $('sendStatus').textContent=route==='prompt'
+      ?'Image confirmed receipt of the complete prompt.'
+      :'Image confirmed receipt of the '+route+' text. Check the corresponding semiprompt.';
   }catch(e){$('sendStatus').textContent='Send failed: '+String(e.message||e)+'. Output kept in Vision.';}
   finally{sendBusy=false;refreshRefinement();}
 }
