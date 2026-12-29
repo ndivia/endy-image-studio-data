@@ -17,8 +17,9 @@ if (btn && note && !window.visionSendToImage &&
   let tab = null, partner = null, transport = null, session = null;
   let launchId = null, phase = 'standalone', disposed = false, probeTimer = null;
   let pending = null, busy = false, connectTimer = null;
+  let supportedRoutes=['prompt'];
 
-  function refreshButton() { btn.disabled = busy || !document.getElementById('out')?.value.trim(); }
+  function refreshButton() { window.visionRefreshSendControls?.(); }
   function feedback(message) { note.textContent = message; }
   function settle(result, error = null) {
     const p = pending;
@@ -33,6 +34,7 @@ if (btn && note && !window.visionSendToImage &&
     try { session?.close(); } catch {}
     try { transport?.close(); } catch {}
     session=null;transport=null;partner=null;tab=null;launchId=null;
+    supportedRoutes=['prompt'];
     phase='standalone';
   }
   function ownsWindow(w) {
@@ -75,10 +77,15 @@ if (btn && note && !window.visionSendToImage &&
   }
   async function sendConnected(payload) {
     if (busy || disposed || session?.state !== 'ready') throw Error('NOT_CONNECTED');
+    if (!supportedRoutes.includes(payload.profile||'prompt'))throw Error('IMAGE_ROUTE_NOT_SUPPORTED');
     busy=true;phase='sending';refreshButton();
     try {
       const answer=await session.sendContribution('text.apply', payload);
-      if (answer.status === 'applied') {phase='ready';return answer;}
+      if (answer.status === 'applied') {
+        phase='ready';
+        if(payload.profile!=='prompt'&&answer.destination!==payload.profile)throw Error('ROUTE_ACK_MISMATCH');
+        return answer;
+      }
       if (answer.status === 'cancelled') {phase='ready';return answer;}
       phase='ready';throw Error('NOT_APPLIED');
     } catch (e) {
@@ -95,6 +102,7 @@ if (btn && note && !window.visionSendToImage &&
     if (!m || m.protocol!==PROTOCOL || m.version!=='1.0' || m.launchId!==launchId) return;
     if (m.type==='image.hello' && !session) {
       partner=e.source;
+      supportedRoutes=Array.isArray(m.routes)?m.routes.filter(v=>['prompt','scene','character','style'].includes(v)):['prompt'];
       feedback('Image found. Negotiating Bridge…');
       try {
         transport=createWindowTransport({localWindow:window,peerWindow:partner,peerOrigin:IMAGE_ORIGIN});
@@ -105,6 +113,7 @@ if (btn && note && !window.visionSendToImage &&
       }
     } else if (m.type==='image.ready' && e.source===partner && session?.state==='idle') {
       try {
+        supportedRoutes=Array.isArray(m.routes)?m.routes.filter(v=>['prompt','scene','character','style'].includes(v)):['prompt'];
         feedback('Connecting to Image…');
         await session.connect();
         if (!session.capabilities.includes('text.apply')) throw Error('ACTION_NOT_NEGOTIATED');
@@ -113,6 +122,11 @@ if (btn && note && !window.visionSendToImage &&
         phase='ready';
         const snapshot=pending?.payload;
         if (!snapshot) return;
+        if(!supportedRoutes.includes(snapshot.profile||'prompt')){
+          settle({status:'cancelled',reason:'IMAGE_ROUTE_NOT_SUPPORTED'});
+          feedback('This Image version cannot receive '+(snapshot.profile||'prompt')+'. Update Image to enable routing.');
+          return;
+        }
         // Exactly one send attempt for the immutable snapshot captured at Open & Send.
         try { const result=await sendConnected(snapshot);settle(result); }
         catch (err) {settle(null,err);}
@@ -147,11 +161,12 @@ if (btn && note && !window.visionSendToImage &&
 
   // Shared opener: the same Bridge launch/handshake for desktop and Android.
   // Never store the creative payload in URL, broadcast or local storage.
-  function launchImage(text,resolve,reject) {
+  function launchImage(text,profile,resolve,reject) {
     const id=crypto.randomUUID();
     const url=new URL(IMAGE_ORIGIN+'/endy-image');
     url.searchParams.set('endyTabsLaunch',id);
     url.searchParams.set('endyTabsSource','vision');
+    url.searchParams.set('endyTabsTarget',profile);
     // Keep window.open synchronous inside the original click gesture.
     const opened=window.open(url.href,'_blank');
     if(!opened){reject(Error('POPUP_BLOCKED'));return;}
@@ -159,7 +174,7 @@ if (btn && note && !window.visionSendToImage &&
     tab=opened;launchId=id;phase='opening';
     if(/android/i.test(navigator.userAgent)){
       pending={
-        payload:{text},
+        payload:{text,profile},
         resolve:outcome=>feedback(outcome.status==='applied'
           ? 'Confirmed: Vision prompt applied in Image.'
           : 'Image opened but the automatic transfer was not applied. Paste into Image.'),
@@ -167,7 +182,7 @@ if (btn && note && !window.visionSendToImage &&
       };
       resolve({status:'launched'});
     }else{
-      pending={payload:{text},resolve,reject};
+      pending={payload:{text,profile},resolve,reject};
     }
     feedback(/android/i.test(navigator.userAgent)
       ? 'Image opened. Paste the copied prompt if the Bridge is interrupted.'
@@ -184,7 +199,7 @@ if (btn && note && !window.visionSendToImage &&
 
   // Only used on Android if the automatic copy is blocked by the browser,
   // and on desktop where the existing explicit confirmation is intentional.
-  function openDialog(text) {
+  function openDialog(text,profile) {
     return new Promise((resolve,reject)=>{
       const dialog=document.createElement('dialog');
       dialog.setAttribute('aria-label','Open ENDY Image Studio');
@@ -245,29 +260,31 @@ if (btn && note && !window.visionSendToImage &&
       accept.onclick=()=>{
         if(decided)return;
         decided=true;close();
-        launchImage(text,resolve,reject);
+        launchImage(text,profile,resolve,reject);
       };
       try {dialog.showModal();}catch(e){dialog.remove();reject(e);}
     });
   }
 
-  window.visionSendToImage=async text=>{
+  window.visionSendToImage=async (text,profile='prompt')=>{
+    if(!['prompt','scene','character','style'].includes(profile))throw Error('INVALID_VISION_DESTINATION');
     const value=String(text||'');
     if(!value.trim())throw Error('EMPTY_VISION_TEXT');
     // Same 1 MiB Bridge envelope budget as Character; fail before opening a tab.
     if(new TextEncoder().encode(value).length>900000)throw Error('VISION_TEXT_TOO_LONG');
     if(disposed||busy||phase==='opening')throw Error('TRANSFER_ALREADY_IN_PROGRESS');
     if(session?.state==='closed' || tab?.closed)clearConnection();
-    if(session?.state==='ready')return sendConnected({text:value});
+    if(session?.state==='ready')return sendConnected({text:value,profile});
     if(/android/i.test(navigator.userAgent) && copyVisiblePrompt(value)){
       // Successful synchronous copy: skip the modal entirely.
-      return new Promise((resolve,reject)=>launchImage(value,resolve,reject));
+      return new Promise((resolve,reject)=>launchImage(value,profile,resolve,reject));
     }
     // Browser denied direct copy: keep the selectable, explicitly confirmed
     // dialog instead of opening Image with an unknown clipboard state.
-    return openDialog(value);
+    return openDialog(value,profile);
   };
 
+  window.visionSendToImage.supportedRoutes=['prompt','scene','character','style'];
   window.addEventListener('message',onMessage);
   const onResume=()=>{if(document.visibilityState==='visible')announceVisionAvailable();};
   document.addEventListener('visibilitychange',onResume);

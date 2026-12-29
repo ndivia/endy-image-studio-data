@@ -221,3 +221,8 @@
  #vision-source #drop.vision-image-drop{min-height:315px}
  #vision-source #previewFrame #preview{max-height:min(55vh,580px)}
 }
+
+
+/* Only the single route compatible with the selected output preset is shown. */
+.vision-send-actions>button[hidden]{display:none!important}
+.vision-send-actions>button[id^="send"]{background:var(--accent);color:#101827}

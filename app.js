@@ -39,6 +39,7 @@ function syncPreset(){
   field('syntax').disabled=!preset.prompt;
   field('customSyntaxWrap').hidden=!preset.prompt||field('syntax').value!=='custom';
   field('custom').placeholder=preset.id==='custom'?'Enter your instructions (required)…':'Optional additional instructions…';
+  window.visionRefreshSendControls?.();
 }
 window.buildVisionInstruction=()=>{
   if(!window.visionConfigReady)throw Error('Configurazione non disponibile.');
@@ -76,8 +77,10 @@ window.buildVisionInstruction=()=>{
     shaping:shaping.instruction
   }};
 };
-window.visionOutput=(value,format)=>{
+window.visionOutput=(value,format,markPreset=true)=>{
   const has=!!value.trim();
+  if(markPreset)window.visionOutputPreset=has?field('preset').value:null;
+  window.visionRefreshSendControls?.();
   field('copy').disabled=!has;
   field('clear').disabled=!has;
   let warning='';
@@ -90,7 +93,7 @@ window.visionOutput=(value,format)=>{
   }
   field('warning').textContent=warning;
 };
-field('out').addEventListener('input',()=>window.visionOutput(field('out').value,'custom'));
+field('out').addEventListener('input',()=>window.visionOutput(field('out').value,'custom',false));
 field('clear').onclick=()=>{field('out').value='';window.visionOutput('','custom');};
 const drop=field('drop');
 for(const event of ['dragenter','dragover'])drop.addEventListener(event,e=>{e.preventDefault();drop.classList.add('drag');});

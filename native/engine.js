@@ -338,9 +338,7 @@ function refreshRefinement(){
   $('refineGlobal').disabled=busy||loading||!refinementAvailable();
   $('refineGlobal').textContent=refineBusy?'Refining global prompt…':'Refine Global Prompt';
   $('undoRefinement').disabled=busy||loading||!undoRefinement||$('out').value!==undoRefinement.after;
-  $('sendToImage').disabled=busy||loading||sendBusy||!$('out').value.trim()||typeof window.visionSendToImage!=='function';
-  $('sendToImage').textContent=sendBusy?'Sending…':'Send to Image';
-  $('sendToImage').title=typeof window.visionSendToImage==='function'?'Append current output to Image Free Prompt':'Open Vision from Image to send directly.';
+  refreshSendRoutes();
 }
 function buildRefinementInstruction(base,local,selection){
   const metadata=globalRefinement||{};
@@ -390,19 +388,57 @@ $('undoRefinement').onclick=()=>{
   $('out').value=previous.before;window.visionOutput(previous.before,previous.format);
   refineStatus('Last refinement undone.');status('Previous global output restored.');refresh();
 };
-$('sendToImage').onclick=async()=>{
+// Vision preset-to-destination routing: exactly one send action is visible.
+// Changes to Preset after generation DO NOT retroactively reclassify old output.
+const VISION_SEND_PRESETS=Object.freeze({scene:'scene',character:'character',style:'style'});
+const VISION_SEND_BUTTONS=Object.freeze({prompt:'sendToImage',scene:'sendScene',character:'sendCharacter',style:'sendStyle'});
+function currentVisionSendRoute(){
+  const chosen=$('preset')?.value||'prompt';
+  const published=window.visionOutputPreset;
+  return chosen===published?(VISION_SEND_PRESETS[chosen]||'prompt'):'prompt';
+}
+function refreshSendRoutes(){
+  const active=currentVisionSendRoute();
+  const canSend=!busy&&!loading&&!sendBusy&&!!$('out').value.trim()&&typeof window.visionSendToImage==='function';
+  for(const [route,id] of Object.entries(VISION_SEND_BUTTONS)){
+    const b=$(id);
+    b.hidden=route!==active;
+    b.disabled=route!==active||!canSend;
+    const label='Send to Image '+(route==='prompt'?'Prompt':route==='scene'?'Scene':route==='character'?'Character':'Style');
+    b.textContent=sendBusy&&route===active?'Sending…':label;
+    b.title=route==='prompt'?'Send generic output to the Free Prompt editor':'Only '+route+' descriptions may enter this Image channel.';
+  }
+}
+window.visionRefreshSendControls=refreshSendRoutes;
+
+async function sendVisionToImage(route){
+  if(route!==currentVisionSendRoute())return;
   if(busy||loading||sendBusy||!$('out').value.trim()||typeof window.visionSendToImage!=='function')return;
+  // Old embedded Image popup adapters cannot route; never silently send a
+  // specialist result to Free Prompt on an unsupported embedded receiver.
+  if(route!=='prompt'&&Array.isArray(window.visionSendToImage.supportedRoutes)&&!window.visionSendToImage.supportedRoutes.includes(route)){
+    $('sendStatus').textContent='This Image version does not support '+route+'. Update Image before sending.';
+    return;
+  }
+  if(route!=='prompt'&&window.visionSendToImage.supportedRoutes===undefined&&window.visionEmbeddedAdapter===true){
+    $('sendStatus').textContent='Update Image to enable routed Vision sends.';
+    return;
+  }
   const text=$('out').value;
-  sendBusy=true;refreshRefinement();$('sendStatus').textContent='Sending to Image…';
+  sendBusy=true;refreshRefinement();$('sendStatus').textContent='Sending to Image '+route+'…';
   try{
-    const result=await window.visionSendToImage(text);
-    if(result?.status==='cancelled'){$('sendStatus').textContent='Transfer cancelled. Output kept in Vision.';return;}
-    if(result?.status==='launched'){$('sendStatus').textContent='Image opened · clipboard backup ready. If needed, paste the prompt in Image.';return;}
-    if(result?.status!=='applied')throw Error('Image did not confirm receipt.');
-    $('sendStatus').textContent='Sent to Image · Free Prompt updated.';
+    const result=await window.visionSendToImage(text,route);
+    if(result?.status==='cancelled'){$('sendStatus').textContent='Transfer cancelled; no text was applied.';return;}
+    if(result?.status==='launched'){$('sendStatus').textContent='Image opened · destination '+route+'. If transfer stalls, paste into the matching field in Image.';return;}
+    if(result?.status!=='applied'||(route!=='prompt'&&result.destination!==route))throw Error('Image did not confirm the intended '+route+' destination.');
+    $('sendStatus').textContent='Confirmed: Image '+route+' updated. Other fields retained.';
   }catch(e){$('sendStatus').textContent='Send failed: '+String(e.message||e)+'. Output kept in Vision.';}
   finally{sendBusy=false;refreshRefinement();}
-};
+}
+$('sendToImage').onclick=()=>sendVisionToImage('prompt');
+$('sendScene').onclick=()=>sendVisionToImage('scene');
+$('sendCharacter').onclick=()=>sendVisionToImage('character');
+$('sendStyle').onclick=()=>sendVisionToImage('style');
 $('out').addEventListener('input',()=>{undoRefinement=null;$('sendStatus').textContent='';refreshRefinement();});
 $('clear').addEventListener('click',()=>{undoRefinement=null;$('sendStatus').textContent='';queueMicrotask(refreshRefinement);});
 if(typeof window.visionSendToImage!=='function')$('sendStatus').textContent='Open Vision from Image to send directly.';
