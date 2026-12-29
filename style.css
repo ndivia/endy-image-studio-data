@@ -256,3 +256,6 @@
 #vision-output>.focused-result-panel{margin-bottom:8px}
 #vision-output>.vision-send-actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #vision-output>.vision-send-actions button{margin:0}
+
+/* Align the Vision page shell to the Image header's top edge. */
+body{margin-top:0}
