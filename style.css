@@ -143,3 +143,25 @@
 
 /* Keep notification controls small inside the advanced settings. */
 .vision-settings .vision-sound-settings{border:0;border-top:1px solid var(--line);border-radius:0;margin:10px 0 0;padding:10px 0 0}
+
+
+/* Vision v0.7.1 — desktop split workspace; stack on narrow viewports. */
+@media(min-width:880px){
+ body{max-width:1450px}
+ #visionRoot{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);column-gap:14px;align-items:start}
+ #visionRoot>.vision-shell-header,#visionRoot>.vision-shell-footer,#visionRoot>details.panel{grid-column:1/-1}
+ #visionRoot>#vision-source{grid-column:1;grid-row:2}
+ #visionRoot>#vision-output{grid-column:2;grid-row:2}
+ #vision-output{min-width:0}
+ #vision-source{min-width:0}
+ #vision-output #out{min-height:220px}
+}
+.vision-main-actions .vision-mode-custom[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent);background:#255f76}
+#brushTools .vision-brush-size{min-width:100px}
+#brushReadFocus{background:var(--accent);color:#101827;font-weight:700}
+.focused-result-panel{padding:10px 0;margin-top:8px}
+.focused-result-panel label{margin:0 0 6px;font-size:14px;font-weight:650}
+.focused-result-panel textarea{min-height:125px}
+.focused-result-panel button{margin:8px 0 0}
+.focused-result-panel>p{margin-top:5px}
+@media(min-width:880px) and (max-width:1080px){.vision-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

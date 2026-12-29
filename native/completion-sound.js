@@ -64,7 +64,7 @@ function notify(){
 window.visionCompletionSound=notify;
 // A capture-phase click runs before async analysis starts, within a user gesture.
 // Covers touch, mouse and keyboard click activation. No sound is played yet.
-const analysisButtons=new Set(['analyze','analyzeSelection','refineGlobal','conductorRun','customAnalyze']);
+const analysisButtons=new Set(['analyze','analyzeSelection','refineGlobal','conductorRun','brushReadFocus','brushApply']);
 document.addEventListener('click',event=>{
  if(!enabled.checked)return;
  let node=event.target;

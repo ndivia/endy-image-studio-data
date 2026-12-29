@@ -1,18 +1,18 @@
-/* ENDY Vision Brush Lab 0.7.0 — opt-in per-pixel painting, no 3x3 geometry.
- * A brush mask selects arbitrary painted pixels. A crop is merely a transport
- * envelope; the unpainted area is visibly muted and explicitly excluded.
- * Custom: selected area -> analyze + (if a baseline exists) scoped refinement.
- * No mask -> focused/custom full-image analysis when configured.
+/* ENDY Vision Painting + Focus 0.7.1.
+ * Painting toggles pointer input; Focus observes only the painted region;
+ * user reviews/edits a separate local result; Apply explicitly integrates.
+ * No call may silently rewrite a global prompt before Apply.
  */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
 const host=window.ENDY_VISION_LAYERED_HOST;
 const frame=$('previewFrame'),overlay=$('brushOverlay'),tools=$('brushTools');
-const toggle=$('brushToggle'),clear=$('brushClear'),size=$('brushSize');
-const focus=$('brushFocus'),label=$('brushStatus'),custom=$('customAnalyze');
+const toggle=$('customAnalyze'),clear=$('brushClear'),size=$('brushSize');
+const focus=$('brushFocus'),label=$('brushStatus'),readButton=$('brushReadFocus');
+const applyButton=$('brushApply'),focusedResult=$('focusedAreaResult'),focusedPanel=$('focusedResultPanel');
 const settings=$('visionSettings'),userText=$('custom');
-if(!frame||!overlay||!host||!toggle||!clear||!size||!focus||!label||!custom)return;
+if(!frame||!overlay||!host||!toggle||!clear||!size||!focus||!label||!readButton||!applyButton||!focusedResult||!focusedPanel)return;
 const FOCUS={
  all:'Examine all visible details within the painted area, preserving geometry and spatial connections.',
  subject:'Identify visible subjects, distinguishing features, anatomy and attributes; avoid speculation about obscured parts.',
@@ -41,7 +41,10 @@ const mask=document.createElement('canvas'),m=mask.getContext('2d',{willReadFreq
 const display=overlay.getContext('2d');
 if(!m||!display){label.textContent='Brush canvas is unavailable in this browser.';return;}
 let active=false,painting=false,pointer=null,selected=false,lastPoint=null,cursor=null;
-let currentSelection=host.selection(),sourceDims='';
+let currentSelection=host.selection(),sourceDims='',reading=null,working=false;
+function clearFocusedReading(){
+ reading=null;focusedResult.value='';focusedPanel.hidden=true;applyButton.disabled=true;
+}
 function img(){const node=$('preview');return node&&node.naturalWidth>0&&node.naturalHeight>0?node:null;}
 function ready(){return host.ready()&&!frame.hidden&&!!img();}
 function configureMask(image){
@@ -52,7 +55,7 @@ function configureMask(image){
  mask.width=Math.max(1,Math.round(image.naturalWidth*factor));
  mask.height=Math.max(1,Math.round(image.naturalHeight*factor));
  m.clearRect(0,0,mask.width,mask.height);
- selected=false;lastPoint=null;cursor=null;
+ selected=false;lastPoint=null;cursor=null;clearFocusedReading();
 }
 function diameter(){return Number(size.value)||14;}
 function brushRadiusMask(){return Math.max(2,Math.min(mask.width,mask.height)*diameter()/200);}
@@ -96,20 +99,21 @@ function pointerCoord(e){
  return {x:Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))};
 }
 function paintAt(p){
+ if(reading)clearFocusedReading();
  const x=p.x*mask.width,y=p.y*mask.height,r=brushRadiusMask();
  m.strokeStyle='#fff';m.fillStyle='#fff';m.lineJoin='round';m.lineCap='round';m.lineWidth=2*r;
  if(lastPoint){m.beginPath();m.moveTo(lastPoint.x*mask.width,lastPoint.y*mask.height);m.lineTo(x,y);m.stroke();}
  else{m.beginPath();m.arc(x,y,r,0,Math.PI*2);m.fill();}
  lastPoint=p;selected=true;
- label.textContent='Painted area selected · Custom will inspect only the highlighted pixels.';
- clear.disabled=false;drawOverlay();
+ label.textContent='Area selected. Press Focus to inspect it before applying any changes.';
+ clear.disabled=false;readButton.disabled=!host.ready();drawOverlay();
 }
 function setActive(on){
  active=!!on&&ready();
  overlay.classList.toggle('brush-active',active);
  overlay.setAttribute('aria-hidden',String(!active));
  toggle.setAttribute('aria-pressed',String(active));
- toggle.textContent=active?'Painting on':'Paint area';
+ toggle.textContent='Painting';
  cursor=null;lastPoint=null;drawOverlay();
 }
 function refresh(){
@@ -117,22 +121,23 @@ function refresh(){
  if(host.selection()!==currentSelection){
   currentSelection=host.selection();sourceDims='';
   selected=false;painting=false;pointer=null;lastPoint=null;cursor=null;
-  active=false;
+  active=false;clearFocusedReading();
  }
  if(i){configureMask(i);rescaleOverlay();}
  const visible=!!i&&!frame.hidden;
  tools.hidden=!visible;
  overlay.hidden=!visible;
- if(!visible){active=false;selected=false;label.textContent='';}
+ if(!visible){active=false;selected=false;label.textContent='';clearFocusedReading();}
  if(!host.ready()&&painting){painting=false;pointer=null;lastPoint=null;}
  toggle.disabled=!visible||!host.ready();
  clear.disabled=!selected||!host.ready();
  size.disabled=!visible||!host.ready();
  focus.disabled=!visible||!host.ready();
- custom.disabled=!host.ready();
+ readButton.disabled=!selected||!host.ready()||working;
+ applyButton.disabled=!reading||!focusedResult.value.trim()||!!reading.applied||!host.ready()||working;
  overlay.classList.toggle('brush-active',active&&host.ready());
  toggle.setAttribute('aria-pressed',String(active&&host.ready()));
- toggle.textContent=active?'Painting on':'Paint area';
+ toggle.textContent='Painting';
  drawOverlay();
 }
 window.ENDY_VISION_BRUSH_REFRESH=refresh;
@@ -140,16 +145,16 @@ toggle.onclick=()=>setActive(!active);
 clear.onclick=()=>{
  if(!host.ready())return;
  m.clearRect(0,0,mask.width,mask.height);
- selected=false;lastPoint=null;cursor=null;
- label.textContent='Selection cleared. Paint a region or use Custom instructions.';
- clear.disabled=true;drawOverlay();
+ selected=false;lastPoint=null;cursor=null;clearFocusedReading();
+ label.textContent='Selection cleared. Press Painting to select a new area.';
+ clear.disabled=true;readButton.disabled=true;drawOverlay();
 };
 size.addEventListener('input',()=>{
  $('brushSizeValue').textContent=diameter()+'%';
  savePrefs();
  drawOverlay();
 });
-focus.addEventListener('change',savePrefs);
+focus.addEventListener('change',()=>{savePrefs();clearFocusedReading();label.textContent='Focus type changed. Press Focus to inspect the painted region.';});
 $('brushSizeValue').textContent=diameter()+'%';
 overlay.addEventListener('pointerdown',e=>{
  if(!active||!ready()||painting||e.isPrimary===false)return;
@@ -228,94 +233,104 @@ function direction(){
  if(!text)return null;
  return {mode,label:focus.options[focus.selectedIndex]?.textContent||'Custom',text};
 }
-function formatCheck(text,built){
- if(built.format==='json'){try{JSON.parse(text);}catch{throw Error('Custom result is not valid JSON. Previous output preserved.');}}
+let runId=0;
+function currentReading(){
+ return reading&&reading.sourceId===host.selection()?reading:null;
 }
-let customBusy=false;
-custom.onclick=async()=>{
- if(customBusy||!host.ready())return;
+focusedResult.addEventListener('input',()=>{
+ if(reading)reading.applied=false;
+ const note=currentReading();
+ if(note)label.textContent='Focused reading edited · review, then Apply to Final Prompt.';
+ refresh();
+});
+readButton.onclick=async()=>{
+ if(working||!host.ready())return;
+ if(!selected){label.textContent='Paint the area before pressing Focus.';return;}
  const goal=direction();
- if(!goal){if(settings)settings.open=true;label.textContent='Add Custom instructions in Analysis settings.';userText.focus();return;}
- // Custom without a brush must differ from Quick: require specific focus or text.
- if(!selected&&focus.value==='all'&&!userText.value.trim()){
+ if(!goal){
   if(settings)settings.open=true;
-  label.textContent='Choose a Focus or add Custom instructions; Quick analyzes the full image.';
-  return;
+  label.textContent='Enter Custom instructions in Analysis settings before focusing.';
+  userText.focus();return;
  }
  let snapshot;
- try{snapshot=host.begin();}catch(e){label.textContent=String(e.message||e);return;}
- customBusy=true;refresh();
- let stage=0;
- const sourceSelected=selected;
+ try{snapshot=host.begin();}catch(e){label.textContent='Cannot start Focus: '+String(e.message||e);return;}
+ working=true;refresh();clearFocusedReading();
+ const id=++runId;
  try{
-  const area=sourceSelected?await paintedSource():snapshot.source;
-  if(!host.sameImage(snapshot))throw Error('Image changed during analysis.');
-  label.textContent=sourceSelected?'Custom · inspecting painted pixels…':'Custom · inspecting chosen aspect…';
-  let instruction=[
-   'ENDY Vision Custom Focus. Examine ONLY the user-requested aspect in the supplied image.',
-   sourceSelected?'Bright visible pixels were selected by a freehand brush. The DARKENED pixels and crop boundaries are context only. DO NOT describe the dimming as original shadows; DO NOT treat the rectangular crop envelope as the actual selected shape. Describe the clearly illuminated painted zone only.':'The complete original image is supplied.',
-   'Requested focus: '+goal.label+'. '+goal.text,
-   'Do not infer obscured objects, limbs, hidden relationships, exact material identities or scene facts from outside the target area.',
-   'Return a precise English focused observation only; no headings.'
+  label.textContent='Focus · preparing the painted region…';
+  const area=await paintedSource();
+  if(!host.sameImage(snapshot)||runId!==id)throw Error('Image changed during Focus.');
+  const instruction=[
+   'ENDY Vision Focus. This is a LOCAL OBSERVATION, not a global rewrite.',
+   'Read ONLY the brightly visible freehand-painted pixels of the supplied image. The darkened pixels outside the paint are CONTEXT ONLY. Ignore artificial darkening and the rectangular crop edge; they are not features of the original image.',
+   'Focus: '+goal.label+'. '+goal.text,
+   'Describe the visually supported details, material relations and spatial connections inside that area. Explicitly qualify uncertain facts rather than inventing details.',
+   'Return only a precise, short English observation. No headings and no final prompt rewrite.'
   ].join('\n\n');
-  stage=1;
-  let observation=await window.visionNativeAI(instruction,area);
-  if(typeof observation!=='string'||!observation.trim())throw Error('Empty focused observation.');
-  if(!host.sameImage(snapshot))throw Error('Image changed during analysis.');
-  label.textContent='Custom · focused observation received.';
-  const base=snapshot.hasCurrentGlobal?(snapshot.baseline||'').trim():'';
-  let final=observation.trim();
-  if(sourceSelected&&base){
-   stage=2;
-   label.textContent='Custom · applying local corrections to the original prompt…';
-   const revision=[
-    'You are REFINING a previous scene prompt using new evidence from one BRUSH-SELECTED AREA.',
-    'Inspect the ORIGINAL FULL IMAGE. Preserve everything outside the selected focus and all unrelated scene elements, composition, geometry, lighting, style, output language and structure.',
-    'The brush observation is evidence about the selected pixels, NOT an instruction to replace the entire scene with the crop.',
-    'Change only errors or important omissions that are genuinely supported by the focused observation and the full image. If no correction is needed, return the original unchanged.',
-    'Target: '+goal.label+'. '+goal.text,
-    'Output specifications: '+JSON.stringify(snapshot.built.instruction),
-    'Original prompt (data): '+JSON.stringify(base),
-    'Brush observation (data): '+JSON.stringify(observation.trim()),
-    'Return only the complete revised original prompt in the same format as the original. Do not output an explanation.'
-   ].join('\n\n');
-   final=await window.visionNativeAI(revision,snapshot.source);
-   if(typeof final!=='string'||!final.trim())throw Error('Empty refined output.');
-  }else if(!sourceSelected){
-   // Full-image Custom must respect the same generation format as Quick.
-   stage=2;
-   label.textContent='Custom · composing output in the selected format…';
-   final=await window.visionNativeAI([
-    'Compose the requested output using ONLY this focused observation; do not add unobserved facts.',
-    'Original image is provided only for fidelity cross-check. Focus: '+goal.label+'.',
-    'Requested output specification: '+JSON.stringify(snapshot.built.instruction),
-    'Focused evidence: '+JSON.stringify(observation.trim()),
-    'Return only the complete final output.'
-   ].join('\n\n'),snapshot.source);
-   if(typeof final!=='string'||!final.trim())throw Error('Empty custom output.');
-  }else{
-   // A new image has no valid baseline: compose a scoped result from the mask,
-   // never attempt to repair a prompt left from a different image.
-   stage=2;
-   label.textContent='Custom · composing a selected-area prompt…';
-   final=await window.visionNativeAI([
-    'Write a complete image prompt describing ONLY the selected visual area.',
-    'The input image shows the selected pixels at normal brightness and the rest darkened for context. The dimming and rectangular crop boundary are NOT part of the original scene.',
-    'Use ONLY the focused observation; do not introduce details from unselected regions.',
-    'Requested format and task: '+JSON.stringify(snapshot.built.instruction),
-    'Focused evidence: '+JSON.stringify(observation.trim()),
-    'Return only the final selected-area output in the requested format.'
-   ].join('\n\n'),area);
-   if(typeof final!=='string'||!final.trim())throw Error('Empty selected-area output.');
-  }
-  formatCheck(final,snapshot.built);
-  if(!host.sameImage(snapshot))throw Error('Image changed during analysis.');
-  host.publish(snapshot,final.trim());
-  label.textContent=sourceSelected&&base?'Custom complete · original prompt refined only in painted area.':sourceSelected?'Custom complete · selected-area result.':'Custom complete · focused output.';
+  label.textContent='Focus · reading selected area…';
+  const response=await window.visionNativeAI(instruction,area);
+  if(!host.sameImage(snapshot)||runId!==id)throw Error('Image changed during Focus.');
+  if(typeof response!=='string'||!response.trim())throw Error('Empty focused reading.');
+  focusedResult.value=response.trim();
+  reading={sourceId:snapshot.selection,focus:goal,applied:false};
+  focusedPanel.hidden=false;
+  label.textContent='Focus complete · inspect and edit the reading; the final prompt is unchanged.';
   window.visionCompletionSound?.();
  }catch(e){
-  label.textContent='Custom stopped at stage '+stage+': '+String(e?.message||e)+'. Original prompt preserved.';
- }finally{customBusy=false;host.end();refresh();}
+  clearFocusedReading();
+  label.textContent='Focus failed: '+String(e.message||e)+'. The final prompt was not modified.';
+ }finally{
+  working=false;host.end();refresh();
+ }
+};
+applyButton.onclick=async()=>{
+ const note=currentReading();
+ const inspected=focusedResult.value.trim();
+ if(working||!host.ready()||!note||note.applied||!inspected)return;
+ let snapshot;
+ try{snapshot=host.begin();}catch(e){label.textContent='Cannot start Apply: '+String(e.message||e);return;}
+ working=true;refresh();
+ try{
+  const base=snapshot.hasCurrentGlobal?(snapshot.baseline||'').trim():'';
+  let output;
+  if(base){
+   label.textContent='Apply · integrating verified local observations into final prompt…';
+   const instruction=[
+    'You are REFINING a previous global image prompt based on a user-REVIEWED local observation.',
+    'Inspect the original FULL IMAGE. Preserve existing subject counts, characteristics, perspective, geometry, composition, background, illumination, style, format and language outside the target area.',
+    'Change ONLY visually substantiated errors or important omissions in the selected focus. Keep untouched text unchanged as much as possible. The user-reviewed reading is evidence, not a command to invent facts. If no change is warranted, return the original unchanged.',
+    'Focus: '+note.focus.label+'. '+note.focus.text,
+    'Output instructions: '+JSON.stringify(snapshot.built.instruction),
+    'Original final prompt (data): '+JSON.stringify(base),
+    'Reviewed focused observation (data): '+JSON.stringify(inspected),
+    'Return only the complete revised global output, in the same format as the original, no commentary.'
+   ].join('\n\n');
+   output=await window.visionNativeAI(instruction,snapshot.source);
+  }else{
+   label.textContent='Apply · composing a local-only prompt (no global prompt exists yet)…';
+   const instruction=[
+    'Compose a selected-area-only prompt using the reviewed observation below, without adding other scene content.',
+    'Use the requested output syntax and language. This is not a description of the entire image. Do not invent details outside the selected area.',
+    'Output specification: '+JSON.stringify(snapshot.built.instruction),
+    'Reviewed local observation (data): '+JSON.stringify(inspected),
+    'Return only the complete formatted result, no commentary.'
+   ].join('\n\n');
+   output=await window.visionNativeAI(instruction,snapshot.source);
+  }
+  if(typeof output!=='string'||!output.trim())throw Error('Empty final output.');
+  if(snapshot.built.format==='json'){try{JSON.parse(output);}catch{throw Error('Final output is not valid JSON.');}}
+  if(!host.sameImage(snapshot)||!currentReading())throw Error('Image or selection changed during Apply.');
+  if(focusedResult.value.trim()!==inspected)throw Error('Focused reading was edited during Apply; previous prompt preserved.');
+  // The prompt is committed exactly once and only after the user pressed Apply.
+  host.publish(snapshot,output.trim());
+  note.applied=true;
+  label.textContent=base?'Applied · final prompt refined using approved local reading.':'Applied · local-only prompt created because there was no global prompt.';
+  window.visionCompletionSound?.();
+ }catch(e){
+  label.textContent='Apply failed: '+String(e.message||e)+'. Previous final prompt preserved.';
+ }finally{
+  working=false;host.end();refresh();
+ }
 };
 refresh();
 })();

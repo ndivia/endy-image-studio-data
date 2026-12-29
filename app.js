@@ -8,7 +8,6 @@ const selected=(items,id)=>items.find(item=>item.id===id);
 const VISION_PREFS_KEY='endy.vision.dropdown-preferences.v1';
 const VISION_PREF_FIELDS=['preset','length','syntax','shaping'];
 function readVisionPreferences(){
-  if(!field('focusButtons'))return {};
   try{
     const value=JSON.parse(window.localStorage.getItem(VISION_PREFS_KEY)||'{}');
     if(!value||typeof value!=='object'||Array.isArray(value))return {};
@@ -16,7 +15,7 @@ function readVisionPreferences(){
   }catch{return {};}
 }
 function saveVisionPreference(id,items){
-  if(!field('focusButtons')||!VISION_PREF_FIELDS.includes(id))return;
+  if(!VISION_PREF_FIELDS.includes(id))return;
   const value=field(id).value;
   if(!selected(items,value))return;
   try{
@@ -118,11 +117,25 @@ async function loadConfig(){
     populate(id,items,selected(items,preferences[id])?preferences[id]:fallback);
     field(id).addEventListener('change',()=>saveVisionPreference(id,items));
   }
-  // Native Vision offers the moved visual priorities through Focus Mode. The legacy wrapper retains its original advanced choices.
-  const advancedItems=field('focusButtons')?options.advanced.filter(item=>['visible','text','artifacts','important'].includes(item.id)):options.advanced;
-  const nodes=advancedItems.map(item=>{
+  // Restore all original Furry Generator visual controls, not only the four
+  // kept by the old visible 3×3 Focus UI.
+  const ADVANCED_PREFS_KEY='endy.vision.advanced-checkboxes.v1';
+  let savedAdvanced=[];
+  try{
+    const parsed=JSON.parse(window.localStorage.getItem(ADVANCED_PREFS_KEY)||'[]');
+    if(Array.isArray(parsed))savedAdvanced=parsed.filter(v=>typeof v==='string');
+  }catch{}
+  const nodes=options.advanced.map(item=>{
     const label=document.createElement('label'),input=document.createElement('input');
-    input.type='checkbox';input.value=item.id;label.append(input,document.createTextNode(item.label));return label;
+    input.type='checkbox';input.value=item.id;
+    input.checked=savedAdvanced.includes(item.id);
+    input.addEventListener('change',()=>{
+      try{
+        const chosen=[...field('advancedList').querySelectorAll('input:checked')].map(e=>e.value);
+        window.localStorage.setItem(ADVANCED_PREFS_KEY,JSON.stringify(chosen));
+      }catch{}
+    });
+    label.append(input,document.createTextNode(item.label));return label;
   });
   field('advancedList').replaceChildren(...nodes);
   syncPreset();window.visionConfigReady=true;field('configStatus').textContent='';refresh();
