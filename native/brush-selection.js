@@ -125,7 +125,7 @@ function refresh(){
  }
  if(i){configureMask(i);rescaleOverlay();}
  const visible=!!i&&!frame.hidden;
- tools.hidden=!visible;
+ // Keep the brush toolbar visible, even when its controls are disabled.
  overlay.hidden=!visible;
  if(!visible){active=false;selected=false;label.textContent='';clearFocusedReading();}
  if(!host.ready()&&painting){painting=false;pointer=null;lastPoint=null;}

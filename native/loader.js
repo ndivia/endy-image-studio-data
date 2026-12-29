@@ -5,10 +5,10 @@
   try{
     if(typeof window.visionNativeAI!=='function')throw Error('Native AI adapter missing.');
     const base=new URL('../',document.currentScript.src);
-    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=076',base).href;
+    const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=077',base).href;
     const cssReady=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('Cannot load stylesheet.'));});
     document.head.appendChild(css);
-    const response=await fetch(new URL('native/interface.html?v=076',base),{cache:'no-cache'});
+    const response=await fetch(new URL('native/interface.html?v=077',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Cannot load interface: HTTP '+response.status);
     const markup=await response.text();
     await cssReady;
@@ -18,7 +18,7 @@
     await script('app.js?v=073');
     await script('native/completion-sound.js?v=071');
     await script('native/conductor-lab.js?v=070');
-    await script('native/brush-selection.js?v=071');
+    await script('native/brush-selection.js?v=077');
     // Image's embedded popup defines visionSendToImage itself. Only standalone
     // Vision loads the independent-tab adapter, preserving the existing popup.
     if(typeof window.visionSendToImage!=='function'){
