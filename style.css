@@ -153,7 +153,7 @@
 @media(min-width:880px){
  body{max-width:1450px}
  #visionRoot{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);column-gap:14px;align-items:start}
- #visionRoot>.vision-shell-header,#visionRoot>.vision-shell-footer,#visionRoot>details.panel{grid-column:1/-1}
+ #visionRoot>.endycs-header,#visionRoot>.vision-shell-footer,#visionRoot>details.panel{grid-column:1/-1}
  #visionRoot>#vision-source{grid-column:1;grid-row:2}
  #visionRoot>#vision-output{grid-column:2;grid-row:2}
  #vision-output{min-width:0}
