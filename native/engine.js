@@ -420,8 +420,8 @@ async function sendVisionToImage(route){
     $('sendStatus').textContent='This Image version does not support '+route+'. Update Image before sending.';
     return;
   }
-  if(route!=='prompt'&&window.visionSendToImage.supportedRoutes===undefined&&window.visionEmbeddedAdapter===true){
-    $('sendStatus').textContent='Update Image to enable routed Vision sends.';
+  if(route!=='prompt'&&window.visionSendToImage.supportedRoutes===undefined){
+    $('sendStatus').textContent='Routed transfer unavailable in this Vision / Image connection. Update both tools.';
     return;
   }
   const text=$('out').value;
