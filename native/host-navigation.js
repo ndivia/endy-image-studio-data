@@ -8,6 +8,7 @@
   const imageLink=document.getElementById('visionImageNav');
   if(!imageLink)return;
   let imageHostOrigin=null;
+  Object.defineProperty(window,'endyVisionGetImageHostOrigin',{value:()=>imageHostOrigin,configurable:true});
 
   function trustedPerchanceOrigin(origin){
     try{
@@ -23,6 +24,7 @@
     if(!message||typeof message!=='object'||
        message.ns!==ns||message.type!=='host_ack'||message.studio!=='image')return;
     imageHostOrigin=event.origin;
+    window.dispatchEvent(new Event('endy-vision-image-host-ack'));
     imageLink.title='Return to Image';
     imageLink.setAttribute('aria-label','Return to Image (close Vision overlay)');
   });
