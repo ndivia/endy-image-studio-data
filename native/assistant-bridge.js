@@ -1,4 +1,4 @@
-/* ENDY Vision v0.8.0 — 3ND-RY RC1.6 connector.
+/* ENDY Vision v0.8.1 — 3ND-RY RC1.6 connector.
  * Only Vision is changed. Standalone uses the existing 3ND-RY guest in a
  * floating iframe; Image-hosted Vision reuses Image's Refine relay, no duplicate.
  * RC1.6 Image does NOT expose a Comment relay for hosted Vision.
@@ -12,7 +12,8 @@ const refine=byId('visionAssistantRefine'),output=byId('out'),status=byId('sendS
 if(!tool||!button||!menu||!comment||!refine||!output||!status)return;
 const NS='3ndry-image-bridge/0.4.15',HOST_NS='3ndry-vision-refine/1';
 const GUEST_URL='https://null.perchance.org/endy-companion';
-const GUEST_ORIGIN=new URL(GUEST_URL).origin;
+const isPerchanceOrigin=origin=>{try{const u=new URL(origin);return u.protocol==='https:'&&(u.hostname==='perchance.org'||u.hostname.endsWith('.perchance.org'));}catch{return false;}};
+let guestOrigin=null;
 const FIELDS=['scene','character','style','prompt'];
 let frame=null,token=null,connected=false,hostPending=null,guestPending=null;
 let mode='checking';
@@ -37,10 +38,10 @@ button.addEventListener('click',()=>{
 });
 document.addEventListener('pointerdown',e=>{if(!tool.contains(e.target))closeMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
-function guestPost(data){if(frame?.contentWindow&&token)frame.contentWindow.postMessage({...data,ns:NS,token},GUEST_ORIGIN);}
+function guestPost(data){if(frame?.contentWindow&&token&&guestOrigin)frame.contentWindow.postMessage({...data,ns:NS,token},guestOrigin);}
 function disposeGuest(){
  if(guestPending){clearTimeout(guestPending.timer);guestPending=null;}
- connected=false;token=null;
+ connected=false;token=null;guestOrigin=null;
  if(frame){frame.remove();frame=null;}
 }
 function setMode(){
@@ -111,10 +112,10 @@ window.addEventListener('message',e=>{
   note(d.ok?'Refine accepted by 3ND-RY. Check the chat; AI generation may still be running.':'Refine rejected: '+String(d.message||'unknown reason'));
   return;
  }
- if(!frame||e.source!==frame.contentWindow||e.origin!==GUEST_ORIGIN||d.ns!==NS||mode==='host')return;
+ if(!frame||e.source!==frame.contentWindow||!isPerchanceOrigin(e.origin)||d.ns!==NS||mode==='host')return;
  if(d.type==='ready'){
   if(d.v!=='0.4.15')return;
-  connected=false;token=newId();
+  connected=false;guestOrigin=e.origin;token=newId();
   guestPost({type:'init',fields:FIELDS,studio:'vision'});
   note('Connecting Vision to 3ND-RY…');
   update();return;

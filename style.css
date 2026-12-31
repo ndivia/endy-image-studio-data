@@ -263,23 +263,24 @@ body{margin-top:0}
 #visionRoot>.endycs-header{width:calc(100% + 32px);margin-left:-16px;margin-right:-16px}
 
 
-/* Vision v0.7.9 — tiny 3ND-RY menu and floating guest (no new panel). */
+/* Vision v0.8.1 — Image-matched assistant control and origin-safe guest handshake. */
 /* Do not leave a second persistent launcher over Vision controls.
    The guest opens this dock itself after receiving Comment / Refine. */
 #visionAssistantFrame:not(.open){visibility:hidden;opacity:0;pointer-events:none;transition-delay:0s}
 #visionAssistantFrame.open{visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s}
 
-#visionAssistantTool{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 43.2px;width:43.2px;height:43.2px;min-width:43.2px;min-height:43.2px;margin:0;align-self:center;vertical-align:middle;z-index:90}
-#visionAssistantButton{display:grid;place-items:center;position:relative;box-sizing:border-box;flex:0 0 43.2px;width:43.2px;height:43.2px;min-width:43.2px;min-height:43.2px;max-width:43.2px;max-height:43.2px;margin:0;padding:4px;color:#99d9e8;background:#183847;border:1px solid #6fa7bd;border-radius:8px;cursor:pointer;line-height:1;vertical-align:middle}
-#visionAssistantButton img{display:block;width:28px;height:28px;margin:0;border-radius:6px;object-fit:cover}
-#visionAssistantButton:hover,#visionAssistantButton[aria-expanded="true"]{border-color:#e3c682;box-shadow:0 0 0 2px #e3c68244}
-#visionAssistantButton::after{content:"⌄";position:absolute;right:1px;bottom:1px;background:#1a4355;border:1px solid #6091a6;border-radius:4px;font:10px/10px system-ui;padding:0 2px;color:#e5f4fc;pointer-events:none}
-#visionAssistantTool[data-connected="true"] #visionAssistantButton{box-shadow:inset 0 0 0 1px #77cba6}
-#visionAssistantMenu{position:absolute;bottom:calc(100% + 8px);left:0;z-index:110;min-width:128px;padding:4px;display:grid;gap:3px;border:1px solid #6b9bab;background:#182e3d;border-radius:9px;box-shadow:0 10px 24px #0008}
+#visionAssistantTool{position:relative;display:inline-flex;align-items:center;flex:none;margin:0 0 0 3px;align-self:center;vertical-align:middle;z-index:91}
+#visionAssistantButton{position:relative;display:grid;place-items:center;flex:none;width:36px;height:36px;min-height:36px;margin:0;padding:2px;border-radius:8px;border:1px solid #6fa7bd;background:#173c50;cursor:pointer}
+#visionAssistantButton img{display:block;width:28px;height:28px;margin:0;object-fit:cover;border-radius:6px}
+#visionAssistantButton::after{content:'⌄';position:absolute;right:-5px;bottom:-6px;background:#1a4355;border:1px solid #6091a6;border-radius:5px;font:11px system-ui;padding:0 3px;color:#e5f4fc}
+#visionAssistantButton[aria-expanded=true]{border-color:#e3c682;box-shadow:0 0 0 2px #e3c68244}
+#visionAssistantButton .rdy-dot{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:100%;border:1px solid #182a34;background:#d0a45f}
+#visionAssistantTool[data-connected=true] #visionAssistantButton .rdy-dot{background:#69d1a0}
+#visionAssistantMenu{position:absolute;right:0;top:calc(100% + 7px);z-index:120;min-width:215px;max-width:min(310px,calc(100vw - 28px));display:grid;gap:0;background:#0e2230;color:#e5f4fc;border:1px solid #759eaf;border-radius:9px;padding:5px;box-shadow:0 10px 24px #000b}
 #visionAssistantMenu[hidden]{display:none!important}
-#visionAssistantMenu button{display:block;width:100%;margin:0;padding:9px 10px;background:transparent;color:#e9f4f9;text-align:left;border:0;border-radius:5px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
-#visionAssistantMenu button:hover:not(:disabled),#visionAssistantMenu button:focus-visible{background:#2b5266}
-#visionAssistantMenu button:disabled{opacity:.42;cursor:not-allowed}
+#visionAssistantMenu button{display:block;width:100%;margin:0;padding:9px 10px;background:transparent;color:#e5f4fc;text-align:left;border:0;border-radius:5px;font-size:12px;font-weight:600;white-space:normal;cursor:pointer}
+#visionAssistantMenu button:hover:not(:disabled),#visionAssistantMenu button:focus-visible{background:#264b61;outline:1px solid #6a9bae}
+#visionAssistantMenu button:disabled{opacity:.45;cursor:not-allowed}
 #visionAssistantFrame{position:fixed;z-index:900;right:14px;bottom:14px;width:148px;height:116px;border:0;border-radius:15px;overflow:hidden;box-shadow:0 12px 35px #0008;background:transparent;transition:width .15s ease,height .15s ease,transform .15s ease,opacity .12s ease,visibility 0s linear .12s}
 #visionAssistantFrame.open{visibility:visible;opacity:1;pointer-events:auto;transition-delay:0s;width:min(410px,calc(100vw - 14px));height:min(565px,calc(100dvh - 16px));right:8px;bottom:8px;z-index:950}
 #visionAssistantFrame.open.expanded{width:min(820px,calc(100vw - 16px));height:min(820px,calc(100dvh - 16px))}
