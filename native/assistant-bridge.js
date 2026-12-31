@@ -1,4 +1,4 @@
-/* ENDY Vision v0.7.9 — 3ND-RY RC1.6 connector.
+/* ENDY Vision v0.8.0 — 3ND-RY RC1.6 connector.
  * Only Vision is changed. Standalone uses the existing 3ND-RY guest in a
  * floating iframe; Image-hosted Vision reuses Image's Refine relay, no duplicate.
  * RC1.6 Image does NOT expose a Comment relay for hosted Vision.
@@ -71,6 +71,9 @@ function sendGuest(intent,text,route){
  },15000);
  guestPending={requestId,field:route,timer};
  note('Sending Vision '+route+' to 3ND-RY ('+intent+')…');
+ // Reveal the already-connected iframe immediately. Do not rely solely on
+ // the guest's later "ui open" event to make a display:none iframe visible.
+ frame.classList.add('open');
  guestPost({type:'field_import',requestId,field:route,text,intent,source:'vision'});
 }
 function sendHostRefine(text,route){
