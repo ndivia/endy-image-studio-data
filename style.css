@@ -264,6 +264,10 @@ body{margin-top:0}
 
 
 /* Vision v0.7.9 — tiny 3ND-RY menu and floating guest (no new panel). */
+/* Do not leave a second persistent launcher over Vision controls.
+   The guest opens this dock itself after receiving Comment / Refine. */
+#visionAssistantFrame:not(.open){display:none}
+
 #visionAssistantTool{position:relative;display:inline-flex;align-items:center;flex:none;z-index:90}
 #visionAssistantButton{display:grid;place-items:center;position:relative;width:38px;height:38px;min-width:38px;min-height:38px;margin:0;padding:4px;color:#99d9e8;background:#183847;border:1px solid #6fa7bd;border-radius:8px;cursor:pointer}
 #visionAssistantButton img{display:block;width:28px;height:28px;border-radius:6px;object-fit:cover}
