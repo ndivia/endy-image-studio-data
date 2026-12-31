@@ -8,12 +8,13 @@
     const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=077',base).href;
     const cssReady=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=()=>reject(Error('Cannot load stylesheet.'));});
     document.head.appendChild(css);
-    const response=await fetch(new URL('native/interface.html?v=077',base),{cache:'no-cache'});
+    const response=await fetch(new URL('native/interface.html?v=078',base),{cache:'no-cache'});
     if(!response.ok)throw Error('Cannot load interface: HTTP '+response.status);
     const markup=await response.text();
     await cssReady;
     target.innerHTML=markup;
     const script=path=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL(path,base).href;s.onload=resolve;s.onerror=()=>reject(Error('Cannot load '+path));document.head.appendChild(s);});
+    await script('native/host-navigation.js?v=078');
     await script('native/engine.js?v=075');
     await script('app.js?v=073');
     await script('native/completion-sound.js?v=071');
