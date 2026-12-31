@@ -32,7 +32,13 @@
 .endycs-header .endycs-switcher a.tool-icon:hover,.endycs-header .endycs-switcher a.tool-icon:focus-visible{background:#2a343b;border-color:#60727c}
 .endycs-header :is(button,a):focus-visible{outline:2px solid var(--endycs-accent);outline-offset:2px}
 @media(max-width:750px){.endycs-header .endycs-toolbar{flex-wrap:wrap;row-gap:2px;padding:5px 8px}.endycs-header .tabs,.endycs-header .endycs-local{order:1;width:100%;justify-content:flex-start}.endycs-header .endycs-switcher{order:2;width:100%;justify-content:flex-end;gap:1px}.endycs-header .tabs button,.endycs-header .endycs-local a{padding:9px 11px}}
-@media(max-width:600px){.endycs-header{padding-top:8px;margin-bottom:10px}.endycs-header .endycs-shell{width:calc(100% - 20px)}.endycs-banner{min-height:88px}.endycs-header .endycs-banner-art{width:50%;object-fit:cover;object-position:46% center}.endycs-banner-content{width:59%;gap:7px;padding:9px 12px 9px 0;background:linear-gradient(90deg,rgba(13,20,22,.58),#0d1416 20%)}.endycs-wordmark{font-size:clamp(23px,6.1vw,32px)}.endycs-divider{height:30px}.endycs-identity{gap:5px}.endycs-studio-icon svg{width:20px;height:20px}.endycs-studio-label strong{font-size:clamp(10px,2.9vw,15px)}.endycs-studio-label small{display:none}.endycs-header .tabs button,.endycs-header .endycs-local a{min-height:40px}.endycs-header .endycs-switcher .tool-icon{height:44px}}
+@media(max-width:600px){.endycs-header{padding-top:8px;margin-bottom:10px}.endycs-header .endycs-shell{width:calc(100% - 32px)}.endycs-banner{min-height:88px}.endycs-header .endycs-banner-art{width:50%;object-fit:cover;object-position:46% center}.endycs-banner-content{width:59%;gap:7px;padding:9px 12px 9px 0;background:linear-gradient(90deg,rgba(13,20,22,.58),#0d1416 20%)}.endycs-wordmark{font-size:clamp(23px,6.1vw,32px)}.endycs-divider{height:30px}.endycs-identity{gap:5px}.endycs-studio-icon svg{width:20px;height:20px}.endycs-studio-label strong{font-size:clamp(10px,2.9vw,15px)}.endycs-studio-label small{display:none}.endycs-header .tabs button,.endycs-header .endycs-local a{min-height:40px}.endycs-header .endycs-switcher .tool-icon{height:44px}}
+/* Shared Image/Vision mobile header geometry: identical strokes and margins. */
+@media(max-width:560px){
+  .endycs-header .endycs-banner{border:2px solid #52616a;border-bottom:0}
+  .endycs-header .endycs-toolbar{border:2px solid #52616a;border-top:1px solid #34413f}
+  .endycs-header .endycs-shell{border-radius:12px;box-shadow:0 0 0 1px rgba(151,174,197,.50),0 0 0 2px rgba(151,174,197,.12)}
+}
 @media(max-width:380px){.endycs-studio-icon{display:none}.endycs-banner-content{width:57%}}
 
 
