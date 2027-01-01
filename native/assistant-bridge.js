@@ -1,4 +1,4 @@
-/* ENDY Vision v0.8.1 — 3ND-RY RC1.6 connector.
+/* ENDY Vision v0.8.2 — 3ND-RY RC1.6 connector.
  * Only Vision is changed. Standalone uses the existing 3ND-RY guest in a
  * floating iframe; Image-hosted Vision reuses Image's Refine relay, no duplicate.
  * RC1.6 Image does NOT expose a Comment relay for hosted Vision.
@@ -15,12 +15,21 @@ const GUEST_URL='https://null.perchance.org/endy-companion';
 const isPerchanceOrigin=origin=>{try{const u=new URL(origin);return u.protocol==='https:'&&(u.hostname==='perchance.org'||u.hostname.endsWith('.perchance.org'));}catch{return false;}};
 let guestOrigin=null;
 const FIELDS=['scene','character','style','prompt'];
-let frame=null,token=null,connected=false,hostPending=null,guestPending=null;
+let frame=null,token=null,connected=false,hostPending=null,guestPending=null,pendingExport=null;
 let mode='checking';
 const hostOrigin=()=>typeof window.endyVisionGetImageHostOrigin==='function'?window.endyVisionGetImageHostOrigin():null;
 const newId=()=>crypto.randomUUID();
 const field=()=>FIELDS.includes(window.visionOutputPreset)?window.visionOutputPreset:'prompt';
-const note=message=>{status.textContent=message;};
+// An iframe postMessage does not reliably preserve the user activation
+// needed for opening a new Image tab. Use a click inside Vision instead.
+const confirmExport=document.createElement('button');
+confirmExport.type='button';
+confirmExport.id='visionAssistantTransferConfirm';
+confirmExport.textContent='Open & Send to Image';
+function note(message){
+ status.textContent=message;
+ if(pendingExport&&!pendingExport.sending)status.append(' ',confirmExport);
+}
 function closeMenu(){menu.hidden=true;button.setAttribute('aria-expanded','false');}
 function update(){
  const hosted=!!hostOrigin();
@@ -41,7 +50,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
 function guestPost(data){if(frame?.contentWindow&&token&&guestOrigin)frame.contentWindow.postMessage({...data,ns:NS,token},guestOrigin);}
 function disposeGuest(){
  if(guestPending){clearTimeout(guestPending.timer);guestPending=null;}
- connected=false;token=null;guestOrigin=null;
+ connected=false;token=null;guestOrigin=null;pendingExport=null;
  if(frame){frame.remove();frame=null;}
 }
 function setMode(){
@@ -70,7 +79,7 @@ function sendGuest(intent,text,route){
   if(guestPending?.requestId!==requestId)return;
   guestPending=null;note('3ND-RY did not acknowledge. Check the chat before retrying.');
  },15000);
- guestPending={requestId,field:route,timer};
+ guestPending={requestId,field:route,intent,timer};
  note('Sending Vision '+route+' to 3ND-RY ('+intent+')…');
  // Reveal the already-connected iframe immediately. Do not rely solely on
  // the guest's later "ui open" event to make a display:none iframe visible.
@@ -101,6 +110,39 @@ function submit(intent){
   sendHostRefine(text,route);
  }else sendGuest(intent,text,route);
 }
+confirmExport.addEventListener('click',()=>{
+ const draft=pendingExport;
+ if(!draft||draft.sending)return;
+ if(typeof window.visionSendToImage!=='function'){
+  pendingExport=null;
+  note('Vision → Image sender is unavailable. Nothing was sent.');
+  guestPost({type:'transfer_ack',requestId:draft.requestId,field:draft.field,ok:false,message:'Sender unavailable.'});
+  return;
+ }
+ draft.sending=true;
+ // Start the existing Vision sender synchronously inside the user's click.
+ let task;
+ try{task=window.visionSendToImage(draft.text,draft.field);}
+ catch(err){task=Promise.reject(err);}
+ note('Waiting for Image to confirm receipt of the '+draft.field+' prompt…');
+ Promise.resolve(task).then(result=>{
+  if(pendingExport!==draft)return;
+  pendingExport=null;
+  const applied=result?.status==='applied';
+  const reason=applied?'Image confirmed receipt of the '+draft.field+' prompt.'
+    :result?.status==='cancelled'?'Transfer cancelled. Image was not changed.'
+    :result?.status==='launched'?'Image opened, but delivery has NOT been confirmed. Check its target field.'
+    :'Image has not confirmed the transfer. Check its target field.';
+  note(reason);
+  guestPost({type:'transfer_ack',requestId:draft.requestId,field:draft.field,ok:applied,message:reason});
+ }).catch(err=>{
+  if(pendingExport!==draft)return;
+  pendingExport=null;
+  const reason='Image transfer failed or outcome unknown: '+String(err?.message||err)+'. Check Image before retrying.';
+  note(reason);
+  guestPost({type:'transfer_ack',requestId:draft.requestId,field:draft.field,ok:false,message:reason});
+ });
+});
 comment.addEventListener('click',()=>submit('comment'));
 refine.addEventListener('click',()=>submit('refine'));
 window.addEventListener('message',e=>{
@@ -134,24 +176,34 @@ window.addEventListener('message',e=>{
   frame.classList.toggle('bottom',d.position==='bottom');return;
  }
  if(d.type==='field_import_ack'&&guestPending&&d.requestId===guestPending.requestId&&d.field===guestPending.field){
-  clearTimeout(guestPending.timer);guestPending=null;
-  note(d.ok?'3ND-RY received the '+d.field+' text. See its chat; analysis may still be running.':'3ND-RY rejected the request: '+String(d.message||'unknown reason'));
+  const completed=guestPending;
+  clearTimeout(completed.timer);guestPending=null;
+  const guestMessage=typeof d.message==='string'&&d.message.trim()?d.message.trim():'No explanation returned';
+  // A context-only import is NOT a successful Comment/Refine AI request.
+  if(d.ok&&/no AI request (?:was )?made|no AI request started|text received in chat/i.test(guestMessage)){
+    note('3ND-RY imported the text but did NOT start '+completed.intent+'. Check that the RC1.6 assistant is installed. '+guestMessage);
+  }else{
+    note('3ND-RY '+completed.intent+(d.ok?' accepted: ':' did not start: ')+guestMessage);
+  }
   return;
  }
- // Export card -> Image uses Vision's existing standalone Send to Image transport.
+ // A prompt exported from the assistant's chat arrives asynchronously from
+ // its iframe. Stage it for a direct, user-authorized Vision click.
  if(d.type==='transfer'&&typeof d.requestId==='string'&&d.requestId.length<120){
   const route=d.field,txt=d.text,requestedMode=d.mode;
   const reply=(ok,message)=>guestPost({type:'transfer_ack',requestId:d.requestId,field:route,ok,message});
   if(!connected)return;
   if(!FIELDS.includes(route)||typeof txt!=='string'||!txt.trim()||txt.length>6000)return reply(false,'Invalid exported prompt.');
-  if(requestedMode!=='auto')return reply(false,'Append/Replace must be selected in Image, not in Vision.');
-  if(typeof window.visionSendToImage!=='function')return reply(false,'Vision → Image connection is unavailable.');
-  if(guestPending||hostPending)return reply(false,'Another transfer is in progress.');
-  Promise.resolve().then(()=>window.visionSendToImage(txt,route)).then(result=>{
-   const ok=result?.status==='applied';
-   reply(ok,ok?'Image confirmed receipt of the '+route+' prompt.':'Not confirmed by Image. Check its field before retrying.');
-  }).catch(err=>reply(false,'Image transfer failed: '+String(err?.message||err)));
+  if(!['auto','append','replace'].includes(requestedMode))return reply(false,'Invalid transfer mode.');
+  if(requestedMode!=='auto')return reply(false,'Vision can route text, but cannot enforce Append or Replace in Image. Choose Auto.');
+  if(typeof window.visionSendToImage!=='function')return reply(false,'Vision → Image sender is unavailable.');
+  if(hostPending||guestPending)return reply(false,'Another transfer is in progress.');
+  if(pendingExport)return reply(false,'A 3ND-RY prompt is already awaiting confirmation in Vision.');
+  pendingExport={requestId:d.requestId,field:route,text:txt,sending:false};
+  note('3ND-RY '+route+' prompt ready. Confirm the transfer in Vision:');
+  return;
  }
+
 });
 setMode();
 // Give the Image parent time to acknowledge the host before creating a local dock.

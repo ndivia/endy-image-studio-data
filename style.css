@@ -293,3 +293,9 @@ body{margin-top:0}
 #visionAssistantFrame.bottom:not(.open){width:164px;height:48px;right:50%;bottom:7px}
 }
 @media(prefers-reduced-motion:reduce){#visionAssistantFrame{transition:none}}
+
+/* v0.8.2: transient transfer confirmation in the existing status line. */
+#visionAssistantTransferConfirm{display:inline-block;margin:4px 0 4px 7px;padding:7px 10px;min-height:34px;
+ background:#244f68;color:#e8f6ff;border:1px solid #78b9d1;border-radius:7px;
+ font-size:12px;font-weight:650;cursor:pointer;vertical-align:middle}
+#visionAssistantTransferConfirm:hover,#visionAssistantTransferConfirm:focus-visible{background:#356784;border-color:#a1dbed}
